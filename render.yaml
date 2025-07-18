@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: marketplace-ai-research
+    env: node
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXTAUTH_URL
+        value: https://marketplace-ai-research.onrender.com
+      - key: NEXTAUTH_SECRET
+        generateValue: true
+      - key: MERCADOLIBRE_CLIENT_ID
+        sync: false
+      - key: MERCADOLIBRE_CLIENT_SECRET
+        sync: false
+      - key: MERCADOLIBRE_API_BASE_URL
+        value: https://api.mercadolibre.com 
