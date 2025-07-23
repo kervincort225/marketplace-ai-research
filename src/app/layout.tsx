@@ -1,6 +1,11 @@
+import 'reflect-metadata'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
+import { registerDependencies } from './shared/infrastructure/container/registry'
+
+// Initialize DI container
+registerDependencies()
 
 const inter = Inter({ subsets: ['latin'] })
 

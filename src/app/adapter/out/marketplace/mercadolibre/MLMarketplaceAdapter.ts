@@ -1,0 +1,181 @@
+import { injectable, inject } from 'tsyringe'
+import axios, { AxiosInstance } from 'axios'
+import type { IMarketplaceAdapter, IConfigurationService } from '@/app/domain/interfaces'
+import type { AuthToken, Product, Order, Category, User } from '@/app/domain/types'
+
+@injectable()
+export class MLMarketplaceAdapter implements IMarketplaceAdapter {
+  private apiClient: AxiosInstance
+
+  constructor(
+    @inject('IConfigurationService') private config: IConfigurationService
+  ) {
+    const mlConfig = this.config.getMarketplaceConfig('mercadolibre')
+    this.apiClient = axios.create({
+      baseURL: mlConfig.api_base_url,
+      timeout: 10000,
+      headers: { 'Content-Type': 'application/json' }
+    })
+  }
+
+  generateAuthUrl(state?: string): string {
+    const mlConfig = this.config.getMarketplaceConfig('mercadolibre')
+    const params = new URLSearchParams({
+      response_type: 'code',
+      client_id: mlConfig.client_id,
+      redirect_uri: mlConfig.redirect_uri,
+      scope: mlConfig.scopes.join(','),
+    })
+    
+    if (state) {
+      params.append('state', state)
+    }
+    
+    return `${mlConfig.auth_url}?${params.toString()}`
+  }
+
+  async exchangeCodeForToken(code: string): Promise<AuthToken> {
+    const mlConfig = this.config.getMarketplaceConfig('mercadolibre')
+    
+    const response = await this.apiClient.post('/oauth/token', {
+      grant_type: 'authorization_code',
+      client_id: mlConfig.client_id,
+      client_secret: mlConfig.client_secret,
+      code,
+      redirect_uri: mlConfig.redirect_uri,
+    })
+    
+    return response.data
+  }
+
+  async refreshToken(refreshToken: string): Promise<AuthToken> {
+    const mlConfig = this.config.getMarketplaceConfig('mercadolibre')
+    
+    const response = await this.apiClient.post('/oauth/token', {
+      grant_type: 'refresh_token',
+      client_id: mlConfig.client_id,
+      client_secret: mlConfig.client_secret,
+      refresh_token: refreshToken,
+    })
+    
+    return response.data
+  }
+
+  async getUserInfo(accessToken: string): Promise<User> {
+    const response = await this.apiClient.get('/users/me', {
+      headers: { 'Authorization': `Bearer ${accessToken}` }
+    })
+    
+    return response.data
+  }
+
+  async getCategories(siteId: string = 'MLC'): Promise<Category[]> {
+    const response = await this.apiClient.get(`/sites/${siteId}/categories`)
+    return response.data
+  }
+
+  async getCategoryDetails(categoryId: string): Promise<Category> {
+    const response = await this.apiClient.get(`/categories/${categoryId}`)
+    return response.data
+  }
+
+  async createProduct(product: Product, accessToken: string): Promise<string> {
+    const response = await this.apiClient.post('/items', product, {
+      headers: { 'Authorization': `Bearer ${accessToken}` }
+    })
+    
+    return response.data.id
+  }
+
+  async updateProduct(productId: string, product: Partial<Product>, accessToken: string): Promise<void> {
+    await this.apiClient.put(`/items/${productId}`, product, {
+      headers: { 'Authorization': `Bearer ${accessToken}` }
+    })
+  }
+
+  async getProduct(productId: string): Promise<Product | null> {
+    try {
+      const response = await this.apiClient.get(`/items/${productId}`)
+      return response.data
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        return null
+      }
+      throw error
+    }
+  }
+
+  async getUserProducts(userId: number, accessToken: string): Promise<Product[]> {
+    const response = await this.apiClient.get(`/users/${userId}/items/search`, {
+      headers: { 'Authorization': `Bearer ${accessToken}` }
+    })
+    
+    return response.data.results || []
+  }
+
+  async updateStock(productId: string, quantity: number, accessToken: string): Promise<void> {
+    await this.updateProduct(productId, { available_quantity: quantity }, accessToken)
+  }
+
+  async getOrders(accessToken: string): Promise<Order[]> {
+    const response = await this.apiClient.get('/orders/search', {
+      headers: { 'Authorization': `Bearer ${accessToken}` }
+    })
+    
+    return response.data.results || []
+  }
+
+  async getOrder(orderId: string, accessToken: string): Promise<Order | null> {
+    try {
+      const response = await this.apiClient.get(`/orders/${orderId}`, {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      })
+      return response.data
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        return null
+      }
+      throw error
+    }
+  }
+
+  getSiteFromCountry(countryId: string): string {
+    const siteMap: { [key: string]: string } = {
+      'AR': 'MLA',
+      'MX': 'MLM',
+      'CO': 'MCO',
+      'CL': 'MLC',
+      'UY': 'MLU',
+      'PE': 'MPE',
+      'VE': 'MLV',
+      'CR': 'MCR',
+      'EC': 'MEC',
+      'PA': 'MPA',
+      'BO': 'MBO',
+      'PY': 'MPY',
+      'BR': 'MLB',
+    }
+    
+    return siteMap[countryId] || 'MLC'
+  }
+
+  formatPrice(price: number, currencyId: string): string {
+    const currencyMap: { [key: string]: string } = {
+      'ARS': '$',
+      'USD': 'US$',
+      'MXN': '$',
+      'COP': '$',
+      'CLP': '$',
+      'UYU': '$',
+      'PEN': 'S/',
+      'VEF': 'Bs.',
+      'CRC': '₡',
+      'BOB': 'Bs.',
+      'PYG': '₲',
+      'BRL': 'R$',
+    }
+    
+    const symbol = currencyMap[currencyId] || '$'
+    return `${symbol}${price.toLocaleString()}`
+  }
+} 
