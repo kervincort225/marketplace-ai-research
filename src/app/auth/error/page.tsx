@@ -2,10 +2,13 @@
 
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { Button, Card, CardContent } from '@/components/ui'
+import { AuthButton } from '@/components/features/auth/AuthButton'
 
 export default function AuthErrorPage() {
   const searchParams = useSearchParams()
   const error = searchParams.get('error')
+  const details = searchParams.get('details')
 
   const getErrorMessage = (error: string | null) => {
     switch (error) {
@@ -15,6 +18,8 @@ export default function AuthErrorPage() {
         return 'No se recibió código de autorización'
       case 'token_exchange_failed':
         return 'Error al intercambiar el código por token'
+      case 'authentication_failed':
+        return 'Error durante la autenticación'
       default:
         return 'Error desconocido en la autenticación'
     }
@@ -23,39 +28,39 @@ export default function AuthErrorPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-          <div className="text-center">
-            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
+        <Card>
+          <CardContent className="text-center py-8">
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-6">
               <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </div>
-            <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
+            
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
               Error de Autenticación
             </h2>
-            <p className="mt-2 text-sm text-gray-600">
+            
+            <p className="text-sm text-gray-600 mb-4">
               {getErrorMessage(error)}
             </p>
-          </div>
-          
-          <div className="mt-6">
-            <Link
-              href="/api/auth/mercadolibre"
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              Intentar de nuevo
-            </Link>
-          </div>
-          
-          <div className="mt-4">
-            <Link
-              href="/"
-              className="w-full flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              Volver al inicio
-            </Link>
-          </div>
-        </div>
+
+            {details && (
+              <p className="text-xs text-gray-500 mb-6 bg-gray-50 p-2 rounded">
+                Detalles: {decodeURIComponent(details)}
+              </p>
+            )}
+            
+            <div className="space-y-3">
+              <AuthButton className="w-full" />
+              
+              <Link href="/">
+                <Button variant="outline" className="w-full">
+                  Volver al inicio
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

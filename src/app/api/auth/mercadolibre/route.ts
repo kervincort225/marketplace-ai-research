@@ -1,6 +1,24 @@
-import { NextRequest } from 'next/server'
-import { AuthController } from '@/app/adapter/in/api/AuthController'
+import { NextRequest, NextResponse } from 'next/server'
+import { container, ensureDependenciesRegistered } from '@/app/shared/infrastructure/container/server-bootstrap'
+import type { IMarketplaceAdapter } from '@/app/domain/interfaces'
 
-export async function GET(request: NextRequest) {
-  return AuthController.generateAuthUrl(request)
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  try {
+    ensureDependenciesRegistered()
+    
+    const marketplaceAdapter = container.resolve<IMarketplaceAdapter>('IMarketplaceAdapter')
+    const url = new URL(request.url)
+    const state = url.searchParams.get('state') || undefined
+    
+    const authUrl = marketplaceAdapter.generateAuthUrl(state)
+    console.log('🔗 Generando URL de autorización:', authUrl)
+    
+    return NextResponse.redirect(authUrl)
+  } catch (error: any) {
+    console.error('Error generating auth URL:', error)
+    return NextResponse.json(
+      { error: 'Failed to generate authorization URL', details: error.message },
+      { status: 500 }
+    )
+  }
 } 
