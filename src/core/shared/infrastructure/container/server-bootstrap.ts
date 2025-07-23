@@ -1,11 +1,12 @@
 import 'reflect-metadata'
 import { container } from 'tsyringe'
-import type { IMarketplaceAdapter, IConfigurationService } from '@/app/domain/interfaces'
-import { MLMarketplaceAdapter } from '@/app/adapter/out/marketplace/mercadolibre/MLMarketplaceAdapter'
-import { ConfigurationService } from '@/app/shared/configuration/ConfigurationService'
-import { AuthenticateUser } from '@/app/usecase/AuthenticateUser'
-import { GetCategories } from '@/app/usecase/GetCategories'
-import { CreateProduct } from '@/app/usecase/CreateProduct'
+import type { IMarketplaceAdapter, IConfigurationService } from '@/core/domain/interfaces'
+import { MLMarketplaceAdapter } from '@/core/adapter/out/marketplace/mercadolibre/MLMarketplaceAdapter'
+import { ConfigurationService } from '@/core/shared/configuration/ConfigurationService'
+import { AuthenticateUser } from '@/core/usecase/AuthenticateUser'
+import { GetCategories } from '@/core/usecase/GetCategories'
+import { CreateProduct } from '@/core/usecase/CreateProduct'
+import { GetUserProducts } from '@/core/usecase/GetUserProducts'
 
 let isRegistered = false
 
@@ -34,6 +35,10 @@ export function ensureDependenciesRegistered() {
     
     container.register('CreateProduct', {
       useClass: CreateProduct
+    })
+    
+    container.register('GetUserProducts', {
+      useClass: GetUserProducts
     })
 
     isRegistered = true

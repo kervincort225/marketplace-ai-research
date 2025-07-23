@@ -1,0 +1,54 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { container, ensureDependenciesRegistered } from '@/core/shared/infrastructure/container/server-bootstrap'
+import { GetUserProducts } from '@/core/usecase/GetUserProducts'
+
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  try {
+    ensureDependenciesRegistered()
+    
+    // Para esta implementación inicial, esperamos que el frontend nos pase
+    // userId y accessToken como query parameters (desde sessionStorage)
+    const url = new URL(request.url)
+    const userId = url.searchParams.get('userId')
+    const accessToken = url.searchParams.get('accessToken')
+    
+    if (!userId || !accessToken) {
+      console.log('❌ Faltan parámetros de autenticación')
+      return NextResponse.json(
+        { 
+          error: 'Missing authentication parameters',
+          message: 'userId and accessToken are required'
+        },
+        { status: 401 }
+      )
+    }
+    
+    console.log('📦 Obteniendo productos para usuario:', userId)
+    
+    // Execute use case
+    const getUserProducts = container.resolve(GetUserProducts)
+    const result = await getUserProducts.execute({
+      userId: parseInt(userId),
+      accessToken: accessToken,
+      marketplace: 'mercadolibre'
+    })
+    
+    console.log('✅ Productos obtenidos exitosamente:', result.totalProducts)
+    
+    return NextResponse.json({
+      success: true,
+      data: result
+    })
+    
+  } catch (error: any) {
+    console.error('❌ Error obteniendo productos:', error)
+    return NextResponse.json(
+      { 
+        error: 'Failed to get products',
+        message: error.message,
+        details: error instanceof Error ? error.stack : 'Unknown error'
+      },
+      { status: 500 }
+    )
+  }
+} 

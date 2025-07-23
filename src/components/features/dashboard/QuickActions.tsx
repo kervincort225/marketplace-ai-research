@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Card, CardContent } from '@/components/ui'
 import { AuthButton } from '@/components/features/auth/AuthButton'
-import { PlusIcon } from '@heroicons/react/24/outline'
+import { PlusIcon, CubeIcon } from '@heroicons/react/24/outline'
 
 interface QuickActionsProps {
   className?: string
@@ -9,7 +9,7 @@ interface QuickActionsProps {
 
 export function QuickActions({ className }: QuickActionsProps) {
   return (
-    <div className={`grid md:grid-cols-2 gap-6 ${className}`}>
+    <div className={`grid md:grid-cols-3 gap-6 ${className}`}>
       <ActionCard
         title="Conectar MercadoLibre"
         description="Conecta tu cuenta de MercadoLibre para comenzar a publicar productos"
@@ -19,6 +19,19 @@ export function QuickActions({ className }: QuickActionsProps) {
           </div>
         }
         action={<AuthButton />}
+      />
+
+      <ActionCard
+        title="Ver Productos"
+        description="Explora y gestiona todos tus productos publicados"
+        icon={<CubeIcon className="h-12 w-12 text-green-600" />}
+        action={
+          <Link href="/products">
+            <span className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition-colors">
+              Ver Productos
+            </span>
+          </Link>
+        }
       />
 
       <ActionCard

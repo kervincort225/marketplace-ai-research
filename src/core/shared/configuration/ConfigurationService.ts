@@ -1,6 +1,6 @@
 import { injectable } from 'tsyringe'
-import type { IConfigurationService } from '@/app/domain/interfaces'
-import type { MarketplaceConfig } from '@/app/domain/types'
+import type { IConfigurationService } from '@/core/domain/interfaces'
+import type { MarketplaceConfig } from '@/core/domain/types'
 
 @injectable()
 export class ConfigurationService implements IConfigurationService {

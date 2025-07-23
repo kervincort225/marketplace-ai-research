@@ -1,6 +1,6 @@
 import { injectable, inject } from 'tsyringe'
-import type { IMarketplaceAdapter } from '@/app/domain/interfaces'
-import type { AuthToken, User } from '@/app/domain/types'
+import type { IMarketplaceAdapter } from '@/core/domain/interfaces'
+import type { AuthToken, User } from '@/core/domain/types'
 
 export interface AuthenticateUserRequest {
   code: string

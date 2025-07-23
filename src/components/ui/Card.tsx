@@ -63,4 +63,17 @@ export function CardContent({ children, className }: CardContentProps) {
       {children}
     </div>
   )
+}
+
+interface CardFooterProps {
+  children: ReactNode
+  className?: string
+}
+
+export function CardFooter({ children, className }: CardFooterProps) {
+  return (
+    <div className={cn('flex items-center space-x-2 mt-4', className)}>
+      {children}
+    </div>
+  )
 } 

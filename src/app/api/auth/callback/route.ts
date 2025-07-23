@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { container, ensureDependenciesRegistered } from '@/app/shared/infrastructure/container/server-bootstrap'
-import { AuthenticateUser } from '@/app/usecase/AuthenticateUser'
+import { container, ensureDependenciesRegistered } from '@/core/shared/infrastructure/container/server-bootstrap'
+import { AuthenticateUser } from '@/core/usecase/AuthenticateUser'
 import { cookies } from 'next/headers'
 
 export async function GET(request: NextRequest): Promise<NextResponse> {

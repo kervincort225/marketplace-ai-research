@@ -1,6 +1,6 @@
 import { injectable, inject } from 'tsyringe'
-import type { IMarketplaceAdapter } from '@/app/domain/interfaces'
-import type { Category } from '@/app/domain/types'
+import type { IMarketplaceAdapter } from '@/core/domain/interfaces'
+import type { Category } from '@/core/domain/types'
 
 export interface GetCategoriesRequest {
   marketplace: string

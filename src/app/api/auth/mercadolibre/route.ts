@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { container, ensureDependenciesRegistered } from '@/app/shared/infrastructure/container/server-bootstrap'
-import type { IMarketplaceAdapter } from '@/app/domain/interfaces'
+import { container, ensureDependenciesRegistered } from '@/core/shared/infrastructure/container/server-bootstrap'
+import type { IMarketplaceAdapter } from '@/core/domain/interfaces'
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {

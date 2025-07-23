@@ -1,6 +1,6 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
 import { injectable, inject } from 'tsyringe'
-import type { IConfigurationService } from '@/app/domain/interfaces'
+import type { IConfigurationService } from '@/core/domain/interfaces'
 
 @injectable()
 export class MLApiClient {

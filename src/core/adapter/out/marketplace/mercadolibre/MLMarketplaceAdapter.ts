@@ -1,7 +1,7 @@
 import { injectable, inject } from 'tsyringe'
 import axios, { AxiosInstance } from 'axios'
-import type { IMarketplaceAdapter, IConfigurationService } from '@/app/domain/interfaces'
-import type { AuthToken, Product, Order, Category, User } from '@/app/domain/types'
+import type { IMarketplaceAdapter, IConfigurationService } from '@/core/domain/interfaces'
+import type { AuthToken, Product, Order, Category, User } from '@/core/domain/types'
 
 @injectable()
 export class MLMarketplaceAdapter implements IMarketplaceAdapter {

@@ -2,7 +2,7 @@ import 'reflect-metadata'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
-import { registerDependencies } from './shared/infrastructure/container/registry'
+import { registerDependencies } from '@/core/shared/infrastructure/container/registry'
 
 // Initialize DI container
 registerDependencies()
