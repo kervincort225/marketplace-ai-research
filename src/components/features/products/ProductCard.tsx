@@ -12,7 +12,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onEdit, onView }: ProductCardProps) {
-  const mainImage = product.pictures?.[0]?.source || '/placeholder-product.jpg'
+  const mainImage = product.pictures?.[0]?.source || 'https://via.placeholder.com/300x200/cccccc/666666?text=Producto'
   const condition = product.condition === 'new' ? 'Nuevo' : 
                    product.condition === 'used' ? 'Usado' : 'No especificado'
 
@@ -25,7 +25,7 @@ export function ProductCard({ product, onEdit, onView }: ProductCardProps) {
             alt={product.title}
             className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200"
             onError={(e) => {
-              e.currentTarget.src = '/placeholder-product.jpg'
+              e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjY2NjIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzY2NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkltYWdlbiBubyBkaXNwb25pYmxlPC90ZXh0Pjwvc3ZnPg=='
             }}
           />
           <div className="absolute top-2 right-2">
@@ -48,7 +48,7 @@ export function ProductCard({ product, onEdit, onView }: ProductCardProps) {
           
           <div className="flex items-center justify-between">
             <span className="text-2xl font-bold text-green-600">
-              {formatPrice(product.price, product.currency_id)}
+              ${(product.price || 0).toLocaleString('es-CL')}
             </span>
             <span className="text-sm text-gray-500">
               {condition}

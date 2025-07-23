@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { container, ensureDependenciesRegistered } from '@/core/shared/infrastructure/container/server-bootstrap'
 import { GetUserProducts } from '@/core/usecase/GetUserProducts'
+import { CreateProduct } from '@/core/usecase/CreateProduct'
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
@@ -45,6 +46,68 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(
       { 
         error: 'Failed to get products',
+        message: error.message,
+        details: error instanceof Error ? error.stack : 'Unknown error'
+      },
+      { status: 500 }
+    )
+  }
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  try {
+    ensureDependenciesRegistered()
+    
+    // Parse request body
+    const body = await request.json()
+    const { product, accessToken } = body
+    
+    if (!accessToken || !product) {
+      console.log('❌ Faltan datos requeridos para crear producto')
+      return NextResponse.json(
+        { 
+          error: 'Missing required data',
+          message: 'accessToken and product are required'
+        },
+        { status: 400 }
+      )
+    }
+    
+    console.log('🔨 Creando producto:', product.title)
+    
+    // Execute use case
+    const createProduct = container.resolve(CreateProduct)
+    const result = await createProduct.execute({
+      product,
+      accessToken,
+      marketplace: 'mercadolibre'
+    })
+    
+    if (result.success) {
+      console.log('✅ Producto creado exitosamente:', result.productId)
+      return NextResponse.json({
+        success: true,
+        data: {
+          productId: result.productId,
+          message: result.message
+        }
+      })
+    } else {
+      console.log('❌ Error creando producto:', result.message)
+      return NextResponse.json(
+        { 
+          error: 'Failed to create product',
+          message: result.message
+        },
+        { status: 400 }
+      )
+    }
+    
+  } catch (error: any) {
+    console.error('❌ Error en API de creación de producto:', error)
+    return NextResponse.json(
+      { 
+        error: 'Failed to create product',
         message: error.message,
         details: error instanceof Error ? error.stack : 'Unknown error'
       },

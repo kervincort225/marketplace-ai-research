@@ -1,23 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getCategories } from '@/lib/mercadolibre'
+import { container, ensureDependenciesRegistered } from '@/core/shared/infrastructure/container/server-bootstrap'
+import { GetCategories } from '@/core/usecase/GetCategories'
 
-export async function GET(request: NextRequest) {
+export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
-    const searchParams = request.nextUrl.searchParams
-    const siteId = searchParams.get('site') || 'MLC' // Chile por defecto
+    ensureDependenciesRegistered()
     
-    const categories = await getCategories(siteId)
+    const url = new URL(request.url)
+    const siteId = url.searchParams.get('siteId') || 'MLC' // Default a Chile
     
-    return NextResponse.json({
-      status: 'success',
-      site_id: siteId,
-      categories: categories
+    console.log('📂 Obteniendo categorías para site:', siteId)
+    
+    // Execute use case
+    const getCategories = container.resolve(GetCategories)
+    const result = await getCategories.execute({
+      marketplace: 'mercadolibre',
+      siteId
     })
     
-  } catch (error) {
-    console.error('Error obteniendo categorías:', error)
+    console.log('✅ Categorías obtenidas exitosamente:', result.categories.length)
+    
+    return NextResponse.json({
+      success: true,
+      data: result
+    })
+    
+  } catch (error: any) {
+    console.error('❌ Error obteniendo categorías:', error)
     return NextResponse.json(
-      { error: 'Failed to get categories' },
+      { 
+        error: 'Failed to get categories',
+        message: error.message,
+        details: error instanceof Error ? error.stack : 'Unknown error'
+      },
       { status: 500 }
     )
   }

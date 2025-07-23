@@ -11,6 +11,7 @@ interface ProductListProps {
   error?: string
   onProductEdit?: (product: Product) => void
   onProductView?: (product: Product) => void
+  onCreateProduct?: () => void
 }
 
 export function ProductList({ 
@@ -18,7 +19,8 @@ export function ProductList({
   isLoading, 
   error, 
   onProductEdit, 
-  onProductView 
+  onProductView,
+  onCreateProduct 
 }: ProductListProps) {
   
   if (isLoading) {
@@ -53,7 +55,10 @@ export function ProductList({
         <p className="text-gray-600 mb-6">
           Comienza creando tu primer producto en MercadoLibre
         </p>
-        <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+        <button 
+          onClick={onCreateProduct}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors"
+        >
           Crear primer producto
         </button>
       </div>
@@ -66,7 +71,10 @@ export function ProductList({
         <h2 className="text-2xl font-bold text-gray-900">
           Mis Productos ({products.length})
         </h2>
-        <button className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+        <button 
+          onClick={onCreateProduct}
+          className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+        >
           + Nuevo Producto
         </button>
       </div>

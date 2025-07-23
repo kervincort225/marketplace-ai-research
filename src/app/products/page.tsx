@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { ProductList } from '@/components/features/products/ProductList'
 import { productsService } from '@/services/productsService'
@@ -8,6 +9,7 @@ import type { Product } from '@/core/domain/types'
 import type { ProductsResponse } from '@/services/productsService'
 
 export default function ProductsPage() {
+  const router = useRouter()
   const { isAuthenticated, isLoading: authLoading, login } = useAuth()
   const [products, setProducts] = useState<Product[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -48,6 +50,11 @@ export default function ProductsPage() {
   const handleProductView = (product: Product) => {
     console.log('👁️ Ver producto:', product.id)
     // TODO: Implementar vista detallada de producto
+  }
+
+  const handleCreateProduct = () => {
+    console.log('🔗 Navegando a crear producto...')
+    router.push('/products/new')
   }
 
   if (authLoading) {
@@ -103,6 +110,7 @@ export default function ProductsPage() {
           error={error}
           onProductEdit={handleProductEdit}
           onProductView={handleProductView}
+          onCreateProduct={handleCreateProduct}
         />
       </div>
     </div>

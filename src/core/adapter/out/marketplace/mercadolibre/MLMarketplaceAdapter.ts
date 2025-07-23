@@ -80,11 +80,34 @@ export class MLMarketplaceAdapter implements IMarketplaceAdapter {
   }
 
   async createProduct(product: Product, accessToken: string): Promise<string> {
-    const response = await this.apiClient.post('/items', product, {
-      headers: { 'Authorization': `Bearer ${accessToken}` }
-    })
-    
-    return response.data.id
+    try {
+      console.log('🔨 Enviando producto a MercadoLibre:', JSON.stringify(product, null, 2))
+      
+      const response = await this.apiClient.post('/items', product, {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      })
+      
+      console.log('✅ Respuesta de MercadoLibre:', response.data)
+      return response.data.id
+    } catch (error: any) {
+      // Log simple y conciso
+      console.error('❌ ML Error:', error.response?.status, error.response?.data?.message)
+      
+      // Solo detalles si hay errores de validación
+      if (error.response?.data?.cause) {
+        console.error('🚨 Validación:', error.response.data.cause.map((c: any) => `${c.code}: ${c.message}`).join(' | '))
+      }
+      
+      // Re-throw con más información
+      const mlError = error.response?.data
+      if (mlError && mlError.message) {
+        throw new Error(`MercadoLibre API Error: ${mlError.message}`)
+      } else if (mlError && mlError.error) {
+        throw new Error(`MercadoLibre API Error: ${mlError.error}`)
+      } else {
+        throw new Error(`MercadoLibre API Error: ${error.message}`)
+      }
+    }
   }
 
   async updateProduct(productId: string, product: Partial<Product>, accessToken: string): Promise<void> {
@@ -110,7 +133,26 @@ export class MLMarketplaceAdapter implements IMarketplaceAdapter {
       headers: { 'Authorization': `Bearer ${accessToken}` }
     })
     
-    return response.data.results || []
+    const itemIds = response.data.results || []
+    console.log('📦 IDs de productos encontrados:', itemIds)
+    
+    // Obtener detalles completos de cada producto
+    const detailedProducts = await Promise.all(
+      itemIds.map(async (itemId: string) => {
+        try {
+          const itemResponse = await this.apiClient.get(`/items/${itemId}`, {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+          })
+          console.log('📦 Detalles producto:', itemId, itemResponse.data.title)
+          return itemResponse.data
+        } catch (error: any) {
+          console.error('❌ Error obteniendo detalles de:', itemId, 'Status:', error.response?.status, 'Mensaje:', error.response?.data?.message)
+          return null
+        }
+      })
+    )
+    
+    return detailedProducts.filter(Boolean)
   }
 
   async updateStock(productId: string, quantity: number, accessToken: string): Promise<void> {
