@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { container } from '@/app/shared/infrastructure/container/registry'
+import { container, ensureDependenciesRegistered } from '@/app/shared/infrastructure/container/server-bootstrap'
 import { AuthenticateUser } from '@/app/usecase/AuthenticateUser'
 
 export class AuthController {
   
   static async handleCallback(request: NextRequest): Promise<NextResponse> {
     try {
+      // Ensure dependencies are registered in server context
+      ensureDependenciesRegistered()
+      
       const searchParams = request.nextUrl.searchParams
       const code = searchParams.get('code')
       const error = searchParams.get('error')
@@ -84,6 +87,9 @@ export class AuthController {
 
   static async generateAuthUrl(request: NextRequest): Promise<NextResponse> {
     try {
+      // Ensure dependencies are registered in server context
+      ensureDependenciesRegistered()
+      
       // Obtener adapter desde contenedor
       const marketplaceAdapter = container.resolve<any>('IMarketplaceAdapter')
       
