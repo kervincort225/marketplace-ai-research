@@ -1,80 +1,62 @@
+'use client'
+
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 
-interface ErrorPageProps {
-  searchParams: {
-    error?: string
+export default function AuthErrorPage() {
+  const searchParams = useSearchParams()
+  const error = searchParams.get('error')
+
+  const getErrorMessage = (error: string | null) => {
+    switch (error) {
+      case 'access_denied':
+        return 'Acceso denegado por el usuario'
+      case 'missing_code':
+        return 'No se recibió código de autorización'
+      case 'token_exchange_failed':
+        return 'Error al intercambiar el código por token'
+      default:
+        return 'Error desconocido en la autenticación'
+    }
   }
-}
 
-const errorMessages: { [key: string]: { title: string; description: string } } = {
-  access_denied: {
-    title: 'Acceso denegado',
-    description: 'Has cancelado la autorización o denegado el acceso a tu cuenta de MercadoLibre.'
-  },
-  missing_code: {
-    title: 'Código de autorización faltante',
-    description: 'No se recibió el código de autorización de MercadoLibre.'
-  },
-  invalid_state: {
-    title: 'Estado de seguridad inválido',
-    description: 'El estado de seguridad no coincide. Por favor, intenta nuevamente.'
-  },
-  token_exchange_failed: {
-    title: 'Error al obtener el token',
-    description: 'Hubo un problema al intercambiar el código de autorización por un token de acceso.'
-  },
-  default: {
-    title: 'Error de autenticación',
-    description: 'Ocurrió un error durante el proceso de autenticación.'
-  }
-}
-
-export default function AuthError({ searchParams }: ErrorPageProps) {
-  const errorType = searchParams.error || 'default'
-  const error = errorMessages[errorType] || errorMessages.default
-  
   return (
-    <main className="container mx-auto px-4 py-8">
-      <div className="max-w-md mx-auto">
-        <div className="card text-center">
-          <div className="flex justify-center mb-4">
-            <ExclamationTriangleIcon className="h-16 w-16 text-red-500" />
+    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+          <div className="text-center">
+            <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
+              <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </div>
+            <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
+              Error de Autenticación
+            </h2>
+            <p className="mt-2 text-sm text-gray-600">
+              {getErrorMessage(error)}
+            </p>
           </div>
           
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">
-            {error.title}
-          </h1>
-          
-          <p className="text-gray-600 mb-6">
-            {error.description}
-          </p>
-          
-          <div className="space-y-3">
+          <div className="mt-6">
             <Link
               href="/api/auth/mercadolibre"
-              className="btn-primary w-full block text-center"
+              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
-              Intentar nuevamente
+              Intentar de nuevo
             </Link>
-            
+          </div>
+          
+          <div className="mt-4">
             <Link
               href="/"
-              className="btn-secondary w-full block text-center"
+              className="w-full flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
               Volver al inicio
             </Link>
           </div>
-          
-          {errorType !== 'default' && (
-            <div className="mt-6 p-3 bg-gray-50 rounded-md">
-              <p className="text-sm text-gray-500">
-                Código de error: {errorType}
-              </p>
-            </div>
-          )}
         </div>
       </div>
-    </main>
+    </div>
   )
 } 

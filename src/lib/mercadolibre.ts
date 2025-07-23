@@ -4,10 +4,20 @@ import axios from 'axios'
 export const ML_CONFIG = {
   CLIENT_ID: process.env.MERCADOLIBRE_CLIENT_ID || '',
   CLIENT_SECRET: process.env.MERCADOLIBRE_CLIENT_SECRET || '',
-  REDIRECT_URI: process.env.NEXTAUTH_URL ? `${process.env.NEXTAUTH_URL}/api/auth/callback` : 'http://localhost:3000/api/auth/callback',
+  REDIRECT_URI: process.env.MERCADOLIBRE_REDIRECT_URI || 'http://localhost:3000/api/auth/callback',
   API_BASE_URL: process.env.MERCADOLIBRE_API_BASE_URL || 'https://api.mercadolibre.com',
   AUTH_URL: 'https://auth.mercadolibre.cl/authorization',
-  SCOPES: ['read', 'write', 'offline_access']
+  SCOPES: [
+    'read',
+    'write', 
+    'offline_access',
+    'urn:ml:mktp:comunication:/read-write',
+    'urn:ml:mktp:publish-sync:/read-write',
+    'urn:ml:mktp:ads:/read-write',
+    'urn:ml:mktp:invoices:/read-write',
+    'urn:ml:mktp:offers:/read-write',
+    'urn:ml:mktp:orders-shipments:/read-write'
+  ]
 }
 
 // Tipos para MercadoLibre
@@ -91,6 +101,7 @@ export const generateAuthUrl = (state?: string): string => {
     response_type: 'code',
     client_id: ML_CONFIG.CLIENT_ID,
     redirect_uri: ML_CONFIG.REDIRECT_URI,
+    scope: ML_CONFIG.SCOPES.join(','),
   })
   
   return `${ML_CONFIG.AUTH_URL}?${params.toString()}`
