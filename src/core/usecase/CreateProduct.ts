@@ -66,24 +66,35 @@ export class CreateProduct {
   private convertDTOToProduct(dto: CreateProductDTO): Product {
     // Atributos según la categoría
     let requiredAttributes = []
+    const titleLower = dto.title.toLowerCase()
     
-    // Para celulares (MLC1055)
+    // Detectar marca genérica
+    let brand = 'Genérico'
+    if (titleLower.includes('apple') || titleLower.includes('iphone') || titleLower.includes('ipad') || titleLower.includes('macbook')) {
+      brand = 'Apple'
+    } else if (titleLower.includes('samsung') || titleLower.includes('galaxy')) {
+      brand = 'Samsung'
+    } else if (titleLower.includes('xiaomi') || titleLower.includes('redmi')) {
+      brand = 'Xiaomi'
+    } else if (titleLower.includes('sony') || titleLower.includes('playstation')) {
+      brand = 'Sony'
+    } else if (titleLower.includes('microsoft') || titleLower.includes('xbox')) {
+      brand = 'Microsoft'
+    } else if (titleLower.includes('nintendo')) {
+      brand = 'Nintendo'
+    } else if (titleLower.includes('hp') || titleLower.includes('dell') || titleLower.includes('lenovo') || titleLower.includes('asus')) {
+      brand = titleLower.includes('hp') ? 'HP' : 
+             titleLower.includes('dell') ? 'Dell' :
+             titleLower.includes('lenovo') ? 'Lenovo' : 'Asus'
+    }
+    
+    // CELULARES Y TABLETS (MLC1055)
     if (dto.category_id === 'MLC1055') {
-      // Detectar marca basándose en el título
-      const titleLower = dto.title.toLowerCase()
-      let brand = 'Genérico'
       let ram = '4 GB'
       let memory = '128 GB'
       
-      if (titleLower.includes('iphone') || titleLower.includes('ipad') || titleLower.includes('apple')) {
-        brand = 'Apple'
+      if (brand === 'Apple') {
         ram = '6 GB'
-      } else if (titleLower.includes('samsung') || titleLower.includes('galaxy')) {
-        brand = 'Samsung'
-      } else if (titleLower.includes('xiaomi') || titleLower.includes('redmi')) {
-        brand = 'Xiaomi'
-      } else if (titleLower.includes('motorola') || titleLower.includes('moto')) {
-        brand = 'Motorola'
       }
       
       // Detectar memoria del título
@@ -102,10 +113,43 @@ export class CreateProduct {
         { id: 'RAM', value_name: ram },
         { id: 'GTIN', value_name: '0000000000000' }
       ]
-    } else {
-      // Atributos genéricos para otras categorías
+    } 
+    // COMPUTACIÓN - Notebooks (MLC1652) 
+    else if (dto.category_id === 'MLC1652') {
       requiredAttributes = [
-        { id: 'BRAND', value_name: 'Genérico' },
+        { id: 'BRAND', value_name: brand },
+        { id: 'MODEL', value_name: dto.title },
+        { id: 'RAM_SIZE', value_name: '8 GB' },
+        { id: 'HARD_DRIVE_CAPACITY', value_name: '256 GB' },
+        { id: 'PROCESSOR_TYPE', value_name: 'Intel Core i5' },
+        { id: 'OPERATING_SYSTEM', value_name: 'Windows' }
+      ]
+    }
+    // CONSOLAS DE VIDEOJUEGOS (MLC4839)
+    else if (dto.category_id === 'MLC4839') {
+      requiredAttributes = [
+        { id: 'BRAND', value_name: brand },
+        { id: 'MODEL', value_name: dto.title },
+        { id: 'STORAGE_CAPACITY', value_name: '500 GB' }
+      ]
+    }
+    // ELECTRÓNICA, AUDIO Y VIDEO - Otros (MLC1002)
+    else if (dto.category_id === 'MLC1002') {
+      requiredAttributes = [
+        { id: 'BRAND', value_name: brand },
+        { id: 'MODEL', value_name: dto.title }
+      ]
+    }
+    // CATEGORÍA GENÉRICA - Otras Categorías (MLC1953)
+    else if (dto.category_id === 'MLC1953' || dto.category_id === 'MLC1459') {
+      requiredAttributes = [
+        { id: 'BRAND', value_name: brand }
+      ]
+    }
+    // DEFAULT - Cualquier otra categoría
+    else {
+      requiredAttributes = [
+        { id: 'BRAND', value_name: brand },
         { id: 'MODEL', value_name: dto.title }
       ]
     }

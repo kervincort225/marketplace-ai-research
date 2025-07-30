@@ -221,6 +221,15 @@ stock_movements:
 🔄 Dashboard con métricas simples
 ```
 
+### **Categorías soportadas:**
+```
+✅ MLC1055 - Celulares y Teléfonos (atributos completos)
+✅ MLC1652 - Computación/Notebooks (atributos básicos)
+✅ MLC4839 - Consolas y Videojuegos (atributos básicos)
+✅ MLC1002 - Electrónica, Audio y Video (genérica)
+✅ MLC1953 - Otras Categorías (más genérica)
+```
+
 ## 💻 **COMANDOS ÚTILES:**
 ```bash
 # Desarrollo local
