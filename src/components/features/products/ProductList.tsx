@@ -12,6 +12,7 @@ interface ProductListProps {
   onProductEdit?: (product: Product) => void
   onProductView?: (product: Product) => void
   onCreateProduct?: () => void
+  onProductDelete?: (productId: string) => void
 }
 
 export function ProductList({ 
@@ -20,7 +21,8 @@ export function ProductList({
   error, 
   onProductEdit, 
   onProductView,
-  onCreateProduct 
+  onCreateProduct,
+  onProductDelete
 }: ProductListProps) {
   
   if (isLoading) {
@@ -83,9 +85,17 @@ export function ProductList({
         {products.map((product) => (
           <ProductCard
             key={product.id || `product-${Math.random()}`}
-            product={product}
-            onEdit={onProductEdit}
-            onView={onProductView}
+            product={{
+              id: product.id || '',
+              title: product.title,
+              price: product.price,
+              currency_id: product.currency_id,
+              available_quantity: product.available_quantity,
+              thumbnail: product.pictures?.[0]?.source,
+              permalink: product.permalink,
+              status: product.status
+            }}
+            onDelete={onProductDelete}
           />
         ))}
       </div>

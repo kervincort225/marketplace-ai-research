@@ -57,6 +57,12 @@ export default function ProductsPage() {
     router.push('/products/new')
   }
 
+  const handleProductDelete = async (productId: string) => {
+    console.log('🗑️ Producto pausado:', productId)
+    // Recargar la lista de productos después de eliminar
+    await loadProducts()
+  }
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -111,6 +117,7 @@ export default function ProductsPage() {
           onProductEdit={handleProductEdit}
           onProductView={handleProductView}
           onCreateProduct={handleCreateProduct}
+          onProductDelete={handleProductDelete}
         />
       </div>
     </div>

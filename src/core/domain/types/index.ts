@@ -47,6 +47,9 @@ export interface Product {
     local_pick_up: boolean
     free_shipping: boolean
   }
+  status?: string
+  permalink?: string
+  thumbnail?: string
 }
 
 // Category Types

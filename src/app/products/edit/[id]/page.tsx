@@ -30,7 +30,14 @@ export default function EditProductPage({ params }: EditProductPageProps) {
 
   const fetchProduct = async () => {
     try {
-      const response = await fetch(`/api/products/${params.id}`)
+      // Obtener auth data de sessionStorage
+      const authData = JSON.parse(sessionStorage.getItem('auth_data') || '{}')
+      if (!authData.access_token) {
+        router.push('/auth/error')
+        return
+      }
+
+      const response = await fetch(`/api/products/${params.id}?accessToken=${authData.access_token}`)
       if (!response.ok) throw new Error('Error al cargar producto')
       const data = await response.json()
       setProduct({
@@ -52,7 +59,14 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     setError(null)
 
     try {
-      const response = await fetch(`/api/products/${params.id}`, {
+      // Obtener auth data de sessionStorage
+      const authData = JSON.parse(sessionStorage.getItem('auth_data') || '{}')
+      if (!authData.access_token) {
+        setError('No hay sesión activa')
+        return
+      }
+
+      const response = await fetch(`/api/products/${params.id}?accessToken=${authData.access_token}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(product)

@@ -3,6 +3,7 @@
 import { Card } from '@/components/ui/Card'
 import { formatPrice } from '@/lib/utils'
 import Link from 'next/link'
+import { useState } from 'react'
 
 interface ProductCardProps {
   product: {
@@ -15,9 +16,32 @@ interface ProductCardProps {
     permalink?: string
     status?: string
   }
+  onDelete?: (id: string) => void
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, onDelete }: ProductCardProps) {
+  const [deleting, setDeleting] = useState(false)
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('¿Estás seguro de pausar este producto?')) return
+    
+    setDeleting(true)
+    try {
+      const authData = JSON.parse(sessionStorage.getItem('auth_data') || '{}')
+      const response = await fetch(`/api/products/${id}?accessToken=${authData.access_token}`, {
+        method: 'DELETE'
+      })
+      
+      if (!response.ok) throw new Error('Error al pausar producto')
+      
+      if (onDelete) onDelete(id)
+    } catch (error) {
+      console.error('Error:', error)
+      alert('Error al pausar el producto')
+    } finally {
+      setDeleting(false)
+    }
+  }
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow">
       {product.thumbnail && (
@@ -59,12 +83,13 @@ export function ProductCard({ product }: ProductCardProps) {
           >
             ✏️ Editar
           </Link>
-          <button
-            onClick={() => console.log('Eliminar:', product.id)}
-            className="flex-1 bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 transition-colors text-sm font-medium"
-          >
-            🗑️ Eliminar
-          </button>
+                      <button
+              onClick={() => handleDelete(product.id)}
+              disabled={deleting}
+              className="flex-1 bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 transition-colors text-sm font-medium disabled:opacity-50"
+            >
+              {deleting ? '⏳ Pausando...' : '🗑️ Pausar'}
+            </button>
         </div>
         
         {product.permalink && (
