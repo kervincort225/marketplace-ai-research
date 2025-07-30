@@ -80,6 +80,90 @@ src/
 5. **Analytics y reportes**
 6. **Deploy a producción**
 
+## 🎯 **VISIÓN LARGO PLAZO: INVENTARIO UNIFICADO**
+
+### **Objetivo principal:**
+Cliente que ya tiene productos en múltiples marketplaces puede:
+1. **Importar productos existentes** desde cada marketplace
+2. **Unificar productos duplicados** bajo un "producto maestro"
+3. **Sincronizar stock automáticamente** - venta en un marketplace actualiza stock en todos
+
+### **Flujo ideal:**
+```
+📱 Venta en MercadoLibre: iPhone 15 Pro (5 → 4 stock)
+🔄 Sistema detecta y sincroniza automáticamente:
+   ├── Falabella: iPhone 15 Pro (5 → 4)
+   ├── Shopify: iPhone 15 Pro (5 → 4)  
+   └── Inventario maestro: (5 → 4)
+```
+
+### **Desafío principal: DETECCIÓN DE DUPLICADOS**
+**Problema:** Cada marketplace estructura productos diferente:
+- **Títulos:** "iPhone 15 Pro 256GB" vs "APPLE IPHONE 15 PRO 256"
+- **SKUs:** "IPH15P-256" vs "APPLE-IPH15P-256" vs "IPHONE15PRO256"
+- **Categorías:** "Celulares" vs "Tecnología > Celulares"
+- **Atributos:** BRAND/MODEL vs Marca/Modelo
+
+### **Solución: ONBOARDING INTELIGENTE**
+
+#### **Enfoque híbrido:**
+1. **Algoritmo de similaridad** (sugerencias automáticas)
+2. **Validación manual** del cliente 
+3. **Aprendizaje** de decisiones para mejorar futuras sugerencias
+
+#### **Criterios de matching:**
+```
+1. SKU_EXACT_MATCH: 100% confianza
+2. EAN_MATCH: 95% confianza  
+3. TÍTULO_SIMILAR + PRECIO_SIMILAR: 85% confianza
+4. PRECIO_IDÉNTICO + TÍTULO_PARCIAL: 75% confianza
+```
+
+#### **UI de onboarding:**
+```
+🔍 Productos similares detectados (85% confianza):
+
+MercadoLibre: iPhone 15 Pro 256GB Natural
+├── Precio: $1,200,000 | Stock: 5 | SKU: IPH15P-NT
+
+Falabella: APPLE IPHONE 15 PRO 256 NATURAL  
+├── Precio: $1,250,000 | Stock: 3 | SKU: APL-IPH15P
+
+┌─────────────────────────────────────────────┐
+│ ✅ SON EL MISMO   ❌ SON DIFERENTES   ⏭️ DESPUÉS │
+└─────────────────────────────────────────────┘
+```
+
+#### **Arquitectura técnica:**
+```sql
+-- Producto maestro único
+master_products:
+  id, user_id, title, sku, ean, total_stock
+
+-- Mapeo a marketplaces  
+product_mappings:
+  master_product_id, marketplace, external_id, 
+  marketplace_sku, marketplace_stock, sync_enabled
+
+-- Log de sincronizaciones
+stock_movements:
+  master_product_id, marketplace, movement_type,
+  quantity_change, reason, created_at
+```
+
+#### **Implementación por fases:**
+1. **MVP:** Onboarding manual - cliente conecta productos manualmente
+2. **V2:** Sugerencias inteligentes - algoritmo sugiere, cliente valida  
+3. **V3:** Auto-matching - IA entrenada, solo revisar casos dudosos
+
+### **Best practices para clientes:**
+- **SKUs consistentes** entre marketplaces
+- **Títulos similares** (marca + modelo + atributos)
+- **Códigos EAN** cuando sea posible  
+- **Precios proporcionales** (considerar comisiones por marketplace)
+
+**NOTA CRÍTICA:** Esta funcionalidad diferencia nuestra plataforma de un simple "publicador" a una **herramienta de gestión unificada de inventario** - el santo grial del e-commerce multi-marketplace.
+
 ## 🔑 **CONFIGURACIÓN:**
 - Puerto: 8080
 - URL base: `http://localhost:8080`

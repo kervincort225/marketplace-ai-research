@@ -1,90 +1,85 @@
 'use client'
 
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
-import type { Product } from '@/core/domain/types'
+import { Card } from '@/components/ui/Card'
 import { formatPrice } from '@/lib/utils'
+import Link from 'next/link'
 
 interface ProductCardProps {
-  product: Product
-  onEdit?: (product: Product) => void
-  onView?: (product: Product) => void
+  product: {
+    id: string
+    title: string
+    price: number
+    currency_id: string
+    available_quantity: number
+    thumbnail?: string
+    permalink?: string
+    status?: string
+  }
 }
 
-export function ProductCard({ product, onEdit, onView }: ProductCardProps) {
-  const mainImage = product.pictures?.[0]?.source || 'https://via.placeholder.com/300x200/cccccc/666666?text=Producto'
-  const condition = product.condition === 'new' ? 'Nuevo' : 
-                   product.condition === 'used' ? 'Usado' : 'No especificado'
-
+export function ProductCard({ product }: ProductCardProps) {
   return (
-    <Card className="group hover:shadow-lg transition-shadow duration-200">
-      <CardHeader className="p-0">
-        <div className="relative overflow-hidden rounded-t-lg">
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+      {product.thumbnail && (
+        <div className="aspect-w-1 aspect-h-1 w-full overflow-hidden bg-gray-200">
           <img
-            src={mainImage}
+            src={product.thumbnail}
             alt={product.title}
-            className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200"
-            onError={(e) => {
-              e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjY2NjIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzY2NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkltYWdlbiBubyBkaXNwb25pYmxlPC90ZXh0Pjwvc3ZnPg=='
-            }}
+            className="h-48 w-full object-cover object-center"
           />
-          <div className="absolute top-2 right-2">
-            <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-              product.available_quantity > 0 
-                ? 'bg-green-100 text-green-800' 
-                : 'bg-red-100 text-red-800'
+        </div>
+      )}
+      <div className="p-4">
+        <h3 className="text-sm font-medium text-gray-900 line-clamp-2">
+          {product.title}
+        </h3>
+        <div className="mt-2 flex items-baseline space-x-2">
+          <p className="text-lg font-semibold text-gray-900">
+            {formatPrice(product.price, product.currency_id)}
+          </p>
+          <p className="text-sm text-gray-500">
+            Stock: {product.available_quantity}
+          </p>
+        </div>
+        {product.status && (
+          <div className="mt-2">
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+              product.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
             }`}>
-              Stock: {product.available_quantity}
+              {product.status === 'active' ? 'Activo' : 'Inactivo'}
             </span>
           </div>
+        )}
+        
+        {/* BOTONES DE ACCIÓN - NUEVO! */}
+        <div className="mt-4 flex space-x-2">
+          <Link
+            href={`/products/edit/${product.id}`}
+            className="flex-1 bg-blue-600 text-white text-center py-2 px-4 rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+          >
+            ✏️ Editar
+          </Link>
+          <button
+            onClick={() => console.log('Eliminar:', product.id)}
+            className="flex-1 bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 transition-colors text-sm font-medium"
+          >
+            🗑️ Eliminar
+          </button>
         </div>
-      </CardHeader>
-      
-      <CardContent className="p-4">
-        <div className="space-y-2">
-          <h3 className="font-semibold text-gray-900 line-clamp-2 min-h-[3rem]">
-            {product.title}
-          </h3>
-          
-          <div className="flex items-center justify-between">
-            <span className="text-2xl font-bold text-green-600">
-              ${(product.price || 0).toLocaleString('es-CL')}
-            </span>
-            <span className="text-sm text-gray-500">
-              {condition}
-            </span>
+        
+        {product.permalink && (
+          <div className="mt-2">
+            <a
+              href={product.permalink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-blue-600 hover:underline"
+            >
+              Ver en MercadoLibre →
+            </a>
           </div>
-          
-          {product.id && (
-            <p className="text-xs text-gray-400 font-mono">
-              ID: {product.id}
-            </p>
-          )}
-        </div>
-      </CardContent>
-      
-      <CardFooter className="p-4 pt-0 space-x-2">
-        {onView && (
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => onView(product)}
-            className="flex-1"
-          >
-            Ver detalles
-          </Button>
         )}
-        {onEdit && (
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => onEdit(product)}
-            className="flex-1"
-          >
-            Editar
-          </Button>
-        )}
-      </CardFooter>
+      </div>
     </Card>
   )
 } 
