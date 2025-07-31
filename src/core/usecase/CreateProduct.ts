@@ -116,13 +116,22 @@ export class CreateProduct {
     } 
     // COMPUTACIÓN - Notebooks (MLC1652) 
     else if (dto.category_id === 'MLC1652') {
+      let os = 'Windows'
+      let processor = 'Intel Core i5'
+      
+      // Detectar SO y procesador para Apple
+      if (brand === 'Apple') {
+        os = 'macOS'
+        processor = 'Apple M1'
+      }
+      
       requiredAttributes = [
         { id: 'BRAND', value_name: brand },
         { id: 'MODEL', value_name: dto.title },
-        { id: 'RAM_SIZE', value_name: '8 GB' },
-        { id: 'HARD_DRIVE_CAPACITY', value_name: '256 GB' },
-        { id: 'PROCESSOR_TYPE', value_name: 'Intel Core i5' },
-        { id: 'OPERATING_SYSTEM', value_name: 'Windows' }
+        { id: 'RAM', value_name: '8 GB' },
+        { id: 'STORAGE_CAPACITY', value_name: '512 GB' },
+        { id: 'PROCESSOR', value_name: processor },
+        { id: 'OPERATING_SYSTEM', value_name: os }
       ]
     }
     // CONSOLAS DE VIDEOJUEGOS (MLC4839)
@@ -135,9 +144,17 @@ export class CreateProduct {
     }
     // ELECTRÓNICA, AUDIO Y VIDEO - Otros (MLC1002)
     else if (dto.category_id === 'MLC1002') {
+      // Detectar tamaño de pantalla del título
+      let displaySize = '15.6 pulgadas'
+      const sizeMatch = dto.title.match(/(\d+)\s*(pulgadas|"|'')/i)
+      if (sizeMatch) {
+        displaySize = `${sizeMatch[1]} pulgadas`
+      }
+      
       requiredAttributes = [
         { id: 'BRAND', value_name: brand },
-        { id: 'MODEL', value_name: dto.title }
+        { id: 'MODEL', value_name: dto.title },
+        { id: 'DISPLAY_SIZE', value_name: displaySize }
       ]
     }
     // CATEGORÍA GENÉRICA - Otras Categorías (MLC1953)
@@ -166,12 +183,7 @@ export class CreateProduct {
       attributes: requiredAttributes,
       pictures: dto.pictures && dto.pictures.length > 0 
         ? dto.pictures.map(url => ({ source: url })) 
-        : [{ source: 'https://via.placeholder.com/300x300/cccccc/666666?text=Producto' }],
-      shipping: {
-        mode: 'me2',
-        free_shipping: true,
-        local_pick_up: false
-      }
+        : [{ source: 'https://via.placeholder.com/300x300/cccccc/666666?text=Producto' }]
     }
   }
 } 

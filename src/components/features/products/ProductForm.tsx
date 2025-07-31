@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/Alert'
+import { ImageUpload } from '@/components/ui/ImageUpload'
 import type { CreateProductDTO, Category } from '@/core/domain/types'
 import { categoriesService } from '@/services/categoriesService'
 import { productsService } from '@/services/productsService'
@@ -51,7 +52,7 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
         // Usar categorías comunes como fallback
         const fallbackCategories: Category[] = [
           { id: 'MLC1055', name: 'Celulares y Teléfonos' },
-          { id: 'MLC1000', name: 'Electrónicos, Audio y Video' },
+          { id: 'MLC1002', name: 'Electrónica, Audio y Video' },
           { id: 'MLC1144', name: 'Consolas y Videojuegos' },
           { id: 'MLC1039', name: 'Cámaras y Accesorios' },
           { id: 'MLC1051', name: 'Computación' },
@@ -270,6 +271,21 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
               rows={4}
               placeholder="Describe tu producto..."
             />
+          </div>
+
+          {/* Imágenes */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Imágenes del Producto
+            </label>
+            <ImageUpload
+              images={formData.pictures || []}
+              onImagesChange={(images) => handleInputChange('pictures', images)}
+              maxImages={10}
+            />
+            <p className="text-sm text-gray-500 mt-1">
+              Sube hasta 10 imágenes. La primera será la imagen principal.
+            </p>
           </div>
 
           {/* Botones */}

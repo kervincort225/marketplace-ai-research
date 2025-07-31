@@ -116,9 +116,13 @@ export class MLMarketplaceAdapter implements IMarketplaceAdapter {
     })
   }
 
-  async getProduct(productId: string): Promise<Product | null> {
+  async getProduct(productId: string, accessToken?: string): Promise<Product | null> {
     try {
-      const response = await this.apiClient.get(`/items/${productId}`)
+      const config = accessToken ? {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      } : {}
+      
+      const response = await this.apiClient.get(`/items/${productId}`, config)
       return response.data
     } catch (error: any) {
       if (error.response?.status === 404) {
@@ -178,6 +182,26 @@ export class MLMarketplaceAdapter implements IMarketplaceAdapter {
         return null
       }
       throw error
+    }
+  }
+
+  async uploadImage(file: File, accessToken: string): Promise<string> {
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      
+      const response = await this.apiClient.post('/pictures/items/upload', formData, {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'multipart/form-data',
+        },
+      })
+      
+      // MercadoLibre devuelve la URL de la imagen subida
+      return response.data.url || response.data.source
+    } catch (error: any) {
+      console.error('❌ Error subiendo imagen a ML:', error.response?.data)
+      throw new Error(`Failed to upload image to MercadoLibre: ${error.message}`)
     }
   }
 

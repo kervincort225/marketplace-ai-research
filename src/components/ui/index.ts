@@ -1,4 +1,5 @@
 export { Button } from './Button'
 export { Card, CardHeader, CardTitle, CardContent } from './Card'
 export { LoadingSpinner } from './LoadingSpinner'
+export { ImageUpload } from './ImageUpload'
 export { Alert, AlertTitle, AlertDescription } from './Alert' 

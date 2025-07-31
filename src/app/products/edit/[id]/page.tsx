@@ -31,9 +31,11 @@ export default function EditProductPage({ params }: EditProductPageProps) {
   const fetchProduct = async () => {
     try {
       // Obtener auth data de sessionStorage
-      const authData = JSON.parse(sessionStorage.getItem('auth_data') || '{}')
+      const authData = JSON.parse(sessionStorage.getItem('ml_session') || '{}')
       if (!authData.access_token) {
-        router.push('/auth/error')
+        console.error('No hay token de acceso')
+        setError('No hay sesión activa. Por favor, vuelve a iniciar sesión.')
+        setLoading(false)
         return
       }
 
@@ -60,7 +62,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
 
     try {
       // Obtener auth data de sessionStorage
-      const authData = JSON.parse(sessionStorage.getItem('auth_data') || '{}')
+      const authData = JSON.parse(sessionStorage.getItem('ml_session') || '{}')
       if (!authData.access_token) {
         setError('No hay sesión activa')
         return
@@ -89,9 +91,20 @@ export default function EditProductPage({ params }: EditProductPageProps) {
       <h1 className="text-2xl font-bold mb-6">Editar Producto</h1>
 
       {error && (
-        <Alert variant="error" className="mb-4">
-          {error}
-        </Alert>
+        <>
+          <Alert variant="error" className="mb-4">
+            {error}
+          </Alert>
+          {error.includes('sesión') && (
+            <Button
+              onClick={() => router.push('/products')}
+              variant="outline"
+              className="mb-4"
+            >
+              Volver a productos
+            </Button>
+          )}
+        </>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">

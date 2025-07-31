@@ -13,6 +13,8 @@ export async function GET(
     const url = new URL(request.url)
     const accessToken = url.searchParams.get('accessToken')
     
+    console.log('🔍 Obteniendo producto:', params.id)
+    
     if (!accessToken) {
       return NextResponse.json(
         { error: 'Missing access token' },
@@ -20,8 +22,10 @@ export async function GET(
       )
     }
     
-    const adapter = container.resolve<IMarketplaceAdapter>('MLMarketplaceAdapter')
-    const product = await adapter.getProduct(params.id)
+    const adapter = container.resolve<IMarketplaceAdapter>('IMarketplaceAdapter')
+    console.log('📦 Adapter resuelto, obteniendo producto...')
+    const product = await adapter.getProduct(params.id, accessToken)
+    console.log('✅ Producto obtenido:', product?.title || 'null')
     
     if (!product) {
       return NextResponse.json(
@@ -66,7 +70,7 @@ export async function PUT(
       ...(body.description && { description: body.description })
     }
     
-    const adapter = container.resolve<IMarketplaceAdapter>('MLMarketplaceAdapter')
+    const adapter = container.resolve<IMarketplaceAdapter>('IMarketplaceAdapter')
     await adapter.updateProduct(params.id, updateData, accessToken)
     
     return NextResponse.json({ 
@@ -100,7 +104,7 @@ export async function DELETE(
       )
     }
     
-    const adapter = container.resolve<IMarketplaceAdapter>('MLMarketplaceAdapter')
+    const adapter = container.resolve<IMarketplaceAdapter>('IMarketplaceAdapter')
     
     // En MercadoLibre es mejor pausar que eliminar
     await adapter.updateProduct(params.id, { status: 'paused' }, accessToken)
