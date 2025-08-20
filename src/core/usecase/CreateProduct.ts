@@ -25,8 +25,56 @@ export class CreateProduct {
       // Validate required fields
       this.validateProduct(request.product)
       
-      // Convert DTO to Product format
-      const productForAdapter = this.convertDTOToProduct(request.product)
+      // Process images: if base64, upload to ML first
+      let processedPictures: string[] = []
+      console.log('🔍 DEBUG - request.product.pictures:', request.product.pictures)
+      console.log('🔍 DEBUG - pictures existe?', !!request.product.pictures)
+      console.log('🔍 DEBUG - pictures.length:', request.product.pictures?.length)
+      
+      if (request.product.pictures && request.product.pictures.length > 0) {
+        console.log('📸 Procesando', request.product.pictures.length, 'imágenes...')
+        console.log('📸 Tipo de pictures:', typeof request.product.pictures, Array.isArray(request.product.pictures))
+        console.log('📸 Pictures[0] sample:', request.product.pictures[0]?.substring(0, 100) + '...')
+        console.log('📸 Pictures[0] typeof:', typeof request.product.pictures[0])
+        console.log('📸 Pictures[0] startsWith data:image/?', request.product.pictures[0]?.startsWith('data:image/'))
+        
+        for (let i = 0; i < request.product.pictures.length; i++) {
+          const picture = request.product.pictures[i]
+          console.log(`📷 Procesando imagen ${i + 1}:`, picture.substring(0, 50) + '...')
+          console.log(`📷 Imagen ${i + 1} inicia con data:image/?`, picture.startsWith('data:image/'))
+          
+          if (picture.startsWith('data:image/')) {
+            // Es base64, convertir a File y subir a ML
+            console.log('📤 Convirtiendo base64 a File...')
+            try {
+              const file = await this.base64ToFile(picture)
+              console.log('✅ File creado:', file.name, `(${Math.round(file.size / 1024)}KB)`)
+              
+              console.log('📤 Subiendo a MercadoLibre...')
+              const mlImageUrl = await this.marketplaceAdapter.uploadImage(file, request.accessToken)
+              processedPictures.push(mlImageUrl)
+              console.log('✅ Imagen subida exitosamente:', mlImageUrl)
+            } catch (error: any) {
+              console.error('❌ Error completo subiendo imagen:', error)
+              console.error('❌ Stack trace:', error.stack)
+              // Si falla, continuar sin esa imagen
+            }
+          } else {
+            // Ya es una URL válida
+            console.log('🔗 URL válida detectada, usando directamente')
+            processedPictures.push(picture)
+          }
+        }
+        console.log('📸 Imágenes procesadas:', processedPictures.length, 'de', request.product.pictures.length)
+      } else {
+        console.log('📸 No hay imágenes para procesar')
+      }
+      
+      // Convert DTO to Product format with processed images
+      const productForAdapter = this.convertDTOToProduct({
+        ...request.product,
+        pictures: processedPictures
+      })
       
       // Create product in marketplace
       const productId = await this.marketplaceAdapter.createProduct(
@@ -48,9 +96,30 @@ export class CreateProduct {
     }
   }
 
+  private async base64ToFile(base64: string): Promise<File> {
+    // Extraer tipo MIME y datos
+    const [header, data] = base64.split(',')
+    const mimeMatch = header.match(/data:(.*?);/)
+    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg'
+    
+    // Convertir base64 a bytes
+    const bytes = atob(data)
+    const byteArray = new Uint8Array(bytes.length)
+    for (let i = 0; i < bytes.length; i++) {
+      byteArray[i] = bytes.charCodeAt(i)
+    }
+    
+    // Crear File object
+    const blob = new Blob([byteArray], { type: mimeType })
+    return new File([blob], 'image.jpg', { type: mimeType })
+  }
+
   private validateProduct(product: CreateProductDTO): void {
     if (!product.title) {
       throw new Error('Product title is required')
+    }
+    if (product.title.trim().length < 10) {
+      throw new Error('El título debe tener al menos 10 caracteres. Incluye marca, modelo y características del producto.')
     }
     if (!product.category_id) {
       throw new Error('Product category is required')
@@ -103,15 +172,25 @@ export class CreateProduct {
         memory = `${memoryMatch[1]} GB`
       }
       
+      // Extraer modelo más específico del título
+      let model = dto.title
+      if (brand === 'Samsung' && titleLower.includes('galaxy')) {
+        const galaxyMatch = dto.title.match(/galaxy\s+([a-z0-9\s]+)/i)
+        model = galaxyMatch ? `Galaxy ${galaxyMatch[1].trim()}` : dto.title
+      } else if (brand === 'Apple' && titleLower.includes('iphone')) {
+        const iphoneMatch = dto.title.match(/iphone\s+([a-z0-9\s]+)/i)
+        model = iphoneMatch ? `iPhone ${iphoneMatch[1].trim()}` : dto.title
+      }
+      
       requiredAttributes = [
         { id: 'BRAND', value_name: brand },
-        { id: 'MODEL', value_name: dto.title },
+        { id: 'MODEL', value_name: model },
         { id: 'COLOR', value_name: 'Negro' },
         { id: 'IS_DUAL_SIM', value_name: 'No' },
         { id: 'CARRIER', value_name: 'Liberado' },
         { id: 'INTERNAL_MEMORY', value_name: memory },
         { id: 'RAM', value_name: ram },
-        { id: 'GTIN', value_name: '0000000000000' }
+        { id: 'GTIN', value_name: 'No aplica' } // ML requiere GTIN para celulares
       ]
     } 
     // COMPUTACIÓN - Notebooks (MLC1652) 

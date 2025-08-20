@@ -14,7 +14,7 @@ export function QuickActions({ className }: QuickActionsProps) {
         title="Conectar MercadoLibre"
         description="Conecta tu cuenta de MercadoLibre para comenzar a publicar productos"
         icon={
-          <div className="h-12 w-12 bg-yellow-400 rounded-full flex items-center justify-center">
+          <div className="h-12 w-12 bg-ml-yellow rounded-full flex items-center justify-center ring-1 ring-black/10">
             <span className="text-black font-bold">ML</span>
           </div>
         }
@@ -24,10 +24,10 @@ export function QuickActions({ className }: QuickActionsProps) {
       <ActionCard
         title="Ver Productos"
         description="Explora y gestiona todos tus productos publicados"
-        icon={<CubeIcon className="h-12 w-12 text-green-600" />}
+        icon={<CubeIcon className="h-12 w-12 text-emerald-600" />}
         action={
           <Link href="/products">
-            <span className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition-colors">
+            <span className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm hover:shadow-md transition-all">
               Ver Productos
             </span>
           </Link>
@@ -37,10 +37,10 @@ export function QuickActions({ className }: QuickActionsProps) {
       <ActionCard
         title="Crear Producto"
         description="Publica un nuevo producto en tus marketplaces conectados"
-        icon={<PlusIcon className="h-12 w-12 text-blue-600" />}
+        icon={<PlusIcon className="h-12 w-12 text-indigo-600" />}
         action={
           <Link href="/products/new">
-            <span className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+            <span className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm hover:shadow-md transition-all">
               Crear Producto
             </span>
           </Link>
@@ -63,10 +63,10 @@ function ActionCard({ title, description, icon, action }: ActionCardProps) {
       <CardContent>
         <div className="flex items-center justify-between">
           <div className="flex-1">
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            <h3 className="text-xl font-semibold text-slate-900 mb-2">
               {title}
             </h3>
-            <p className="text-gray-600 mb-4">
+            <p className="text-slate-600 mb-4">
               {description}
             </p>
             {action}
@@ -78,4 +78,4 @@ function ActionCard({ title, description, icon, action }: ActionCardProps) {
       </CardContent>
     </Card>
   )
-} 
+}

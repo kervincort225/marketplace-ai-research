@@ -14,8 +14,8 @@ export function Card({ children, className, onClick, hover = false }: CardProps)
   return (
     <Component
       className={cn(
-        'bg-white rounded-lg border border-gray-200 p-6 shadow-sm',
-        hover && 'hover:shadow-lg transition-shadow',
+        'rounded-2xl border border-slate-200 p-6 shadow-sm bg-white/80 backdrop-blur-sm',
+        hover && 'hover:shadow-lg hover:-translate-y-0.5 transition-all',
         onClick && 'cursor-pointer',
         className
       )}
@@ -46,7 +46,7 @@ interface CardTitleProps {
 
 export function CardTitle({ children, className }: CardTitleProps) {
   return (
-    <h3 className={cn('text-lg font-semibold text-gray-900', className)}>
+    <h3 className={cn('text-lg font-semibold text-slate-900', className)}>
       {children}
     </h3>
   )
@@ -59,7 +59,7 @@ interface CardContentProps {
 
 export function CardContent({ children, className }: CardContentProps) {
   return (
-    <div className={cn('text-gray-600', className)}>
+    <div className={cn('text-slate-600', className)}>
       {children}
     </div>
   )
@@ -76,4 +76,4 @@ export function CardFooter({ children, className }: CardFooterProps) {
       {children}
     </div>
   )
-} 
+}

@@ -1,26 +1,45 @@
-# 🛒 Marketplace MVP - Integración con MercadoLibre
+# 🛒 Marketplace AI Research - Plataforma Universal Multi-Marketplace
 
-Un MVP (Producto Mínimo Viable) para publicar y gestionar productos en MercadoLibre desde una interfaz unificada.
+Una plataforma unificada para gestionar inventario y ventas en múltiples marketplaces, con arquitectura universal y enfoque en escalabilidad.
 
-## 🎯 Características
+## 🎯 Características Principales
 
-- ✅ Autenticación OAuth 2.0 con MercadoLibre
-- ✅ Dashboard intuitivo con información del usuario
-- ✅ Gestión de productos (crear, editar, eliminar)
-- ✅ Interfaz responsiva con Tailwind CSS
-- ✅ Manejo seguro de tokens y cookies
-- 🔄 Creación y gestión de productos (próximamente)
-- 🔄 Gestión de inventario y precios (próximamente)
-- 🔄 Monitoreo de ventas (próximamente)
+### ✅ **MVP MercadoLibre Completo (98%)**
+- 🔐 Autenticación OAuth 2.0 con MercadoLibre Chile (MLC)
+- 📦 CRUD completo de productos (crear, listar, editar, pausar, eliminar)
+- 🔍 Sistema de filtrado universal (búsqueda, estado, ordenamiento)
+- 📊 Dashboard con métricas universales (tiempo real)
+- 🖼️ Gestión básica de imágenes
+- 🏗️ Clean Architecture con Dependency Injection
 
-## 🛠️ Tecnologías Utilizadas
+### 🌟 **Filosofía Universal**
+- 🎯 **Universal First**: Cada funcionalidad diseñada para N marketplaces
+- 🔄 **Escalabilidad**: Agregar nuevo marketplace = configuración, no desarrollo
+- 💰 **ROI maximizado**: Código reutilizable entre marketplaces
+- � **Ventaja competitiva**: Plataforma verdaderamente universal
 
-- **Frontend**: Next.js 14, React 18, TypeScript
-- **Estilos**: Tailwind CSS, Heroicons
-- **API**: MercadoLibre REST API
-- **Autenticación**: OAuth 2.0
-- **Formularios**: React Hook Form
-- **HTTP Client**: Axios
+### 🔮 **Próximamente**
+- 🏪 Integración Falabella (Fase 2)
+- � Shopify, Ripley, WooCommerce
+- 🤖 AI Research System para auto-investigación de APIs
+- 🎯 Inventario unificado con detección de duplicados
+
+## 🛠️ Stack Tecnológico
+
+### **Frontend & Backend**
+- **Framework**: Next.js 14 (App Router)
+- **Lenguaje**: TypeScript
+- **UI**: TailwindCSS + componentes custom modernos
+- **Estado**: sessionStorage (dev) → cookies (prod)
+
+### **Arquitectura**
+- **Patrón**: Clean Architecture / Hexagonal
+- **DI**: tsyringe + reflect-metadata
+- **Estructura**: `src/core/` (domain, usecase, adapter, shared)
+
+### **Integraciones**
+- **API**: MercadoLibre Chile (MLC)
+- **Auth**: OAuth 2.0 con scopes read/write/offline_access
 
 ## 📋 Prerrequisitos
 

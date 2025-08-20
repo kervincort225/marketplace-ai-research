@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
-import { ProductList } from '@/components/features/products/ProductList'
+import { ProductListWithTabs } from '@/components/features/products/ProductListWithTabs'
 import { productsService } from '@/services/productsService'
 import type { Product } from '@/core/domain/types'
 import type { ProductsResponse } from '@/services/productsService'
@@ -58,17 +58,23 @@ export default function ProductsPage() {
   }
 
   const handleProductDelete = async (productId: string) => {
-    console.log('🗑️ Producto pausado:', productId)
+    console.log('⏸️ Producto pausado:', productId)
+    // Recargar la lista de productos después de pausar
+    await loadProducts()
+  }
+
+  const handleProductPermanentDelete = async (productId: string) => {
+    console.log('🗑️ Producto eliminado permanentemente:', productId)
     // Recargar la lista de productos después de eliminar
     await loadProducts()
   }
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Verificando autenticación...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+          <p className="mt-4 text-slate-600">Verificando autenticación...</p>
         </div>
       </div>
     )
@@ -76,22 +82,22 @@ export default function ProductsPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center max-w-md mx-auto px-4">
           <div className="mb-8">
-            <svg className="mx-auto h-24 w-24 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="mx-auto h-24 w-24 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">
+          <h2 className="text-2xl font-bold text-slate-900 mb-4">
             Autenticación requerida
           </h2>
-          <p className="text-gray-600 mb-8">
+          <p className="text-slate-600 mb-8">
             Para ver tus productos necesitas conectar tu cuenta de MercadoLibre
           </p>
           <button
             onClick={login}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-colors shadow-sm hover:shadow-md"
           >
             Conectar MercadoLibre
           </button>
@@ -101,16 +107,24 @@ export default function ProductsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Mis Productos</h1>
-          <p className="mt-2 text-gray-600">
-            Gestiona tu inventario de MercadoLibre desde aquí
+          <h1 className="text-3xl font-bold text-slate-900">Gestión de Productos</h1>
+          <p className="mt-2 text-slate-600">
+            Administra tu inventario desde una plataforma unificada
           </p>
+          <div className="mt-3 flex items-center space-x-4">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-ml-yellow text-black ring-1 ring-black/10">
+              📱 MercadoLibre
+            </span>
+            <span className="text-xs text-slate-400">
+              + Falabella, Shopify y más próximamente
+            </span>
+          </div>
         </div>
 
-        <ProductList
+        <ProductListWithTabs
           products={products}
           isLoading={isLoading}
           error={error}
@@ -118,8 +132,9 @@ export default function ProductsPage() {
           onProductView={handleProductView}
           onCreateProduct={handleCreateProduct}
           onProductDelete={handleProductDelete}
+          onProductPermanentDelete={handleProductPermanentDelete}
         />
       </div>
     </div>
   )
-} 
+}

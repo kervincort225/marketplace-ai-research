@@ -13,26 +13,26 @@ export function StatsCards({ stats, className }: StatsCardsProps) {
       <StatCard
         title="Productos Publicados"
         value={stats.productsPublished}
-        icon={<ShoppingCartIcon className="h-12 w-12 text-blue-600" />}
-        className="text-blue-600"
+        icon={<ShoppingCartIcon className="h-12 w-12 text-indigo-600" />}
+        className="text-indigo-600"
       />
       
       <StatCard
         title="Ventas Totales"
         value={`$${stats.totalSales.toLocaleString()}`}
-        icon={<ChartBarIcon className="h-12 w-12 text-green-500" />}
-        className="text-green-500"
+        icon={<ChartBarIcon className="h-12 w-12 text-emerald-600" />}
+        className="text-emerald-600"
       />
       
       <StatCard
         title="MercadoLibre"
         value={stats.connectedMarketplaces.mercadolibre ? "Conectado" : "No conectado"}
         icon={
-          <div className="h-12 w-12 bg-yellow-400 rounded-full flex items-center justify-center">
+          <div className="h-12 w-12 bg-ml-yellow rounded-full flex items-center justify-center ring-1 ring-black/10">
             <span className="text-black font-bold">ML</span>
           </div>
         }
-        className={stats.connectedMarketplaces.mercadolibre ? "text-green-600" : "text-gray-600"}
+        className={stats.connectedMarketplaces.mercadolibre ? "text-emerald-600" : "text-slate-600"}
       />
     </div>
   )
@@ -52,7 +52,7 @@ function StatCard({ title, value, icon, className }: StatCardProps) {
         <div className="flex justify-center mb-4">
           {icon}
         </div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">
+        <h3 className="text-lg font-semibold text-slate-900 mb-2">
           {title}
         </h3>
         <p className={`text-3xl font-bold ${className}`}>
@@ -61,4 +61,4 @@ function StatCard({ title, value, icon, className }: StatCardProps) {
       </CardContent>
     </Card>
   )
-} 
+}

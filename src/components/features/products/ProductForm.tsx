@@ -98,6 +98,11 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
       setIsSubmitting(true)
       setError('')
       
+      console.log('🚀 Enviando producto con formData:', {
+        ...formData,
+        pictures: formData.pictures?.map(p => p.substring(0, 50) + '...') || []
+      })
+      
       const result = await productsService.createProduct(formData)
       
       setSuccess(`¡Producto creado exitosamente! ID: ${result.productId}`)

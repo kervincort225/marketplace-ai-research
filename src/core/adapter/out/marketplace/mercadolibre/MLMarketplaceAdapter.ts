@@ -116,6 +116,52 @@ export class MLMarketplaceAdapter implements IMarketplaceAdapter {
     })
   }
 
+  async deleteProduct(productId: string, accessToken: string): Promise<void> {
+    try {
+      console.log('🗑️ Eliminando producto de MercadoLibre:', productId)
+      
+      // Primer intento: cerrar con status 'closed'
+      console.log('📤 Enviando request a ML:', `/items/${productId}`, { status: 'closed' })
+      
+      const response = await this.apiClient.put(`/items/${productId}`, {
+        status: 'closed'
+      }, {
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      })
+      
+      console.log('🔍 Respuesta completa de ML:', JSON.stringify(response.data, null, 2))
+      console.log('✅ Request exitoso. Nuevo status:', response.data?.status)
+      
+      // Si se cerró correctamente pero queremos asegurar eliminación definitiva
+      if (response.data?.status === 'closed') {
+        console.log('✅ Producto cerrado exitosamente. Intentando finalización definitiva...')
+        
+        // Intentar finalizar definitivamente con 'ended'
+        try {
+          const finalResponse = await this.apiClient.put(`/items/${productId}`, {
+            status: 'ended'
+          }, {
+            headers: { 'Authorization': `Bearer ${accessToken}` }
+          })
+          
+          console.log('🔍 Respuesta finalización definitiva:', JSON.stringify(finalResponse.data, null, 2))
+          console.log('🏁 Status final:', finalResponse.data?.status)
+        } catch (endError: any) {
+          console.warn('⚠️ No se pudo finalizar definitivamente (esto es normal):', endError.response?.data?.message || endError.message)
+          console.log('✅ El producto quedó en status "closed" - eliminado del marketplace público')
+        }
+      } else {
+        console.warn('⚠️ El producto no se cerró como esperado. Status actual:', response.data?.status)
+      }
+      
+    } catch (error: any) {
+      console.error('❌ Error eliminando producto de ML:', error.response?.data)
+      console.error('❌ Status HTTP:', error.response?.status)
+      console.error('❌ Error completo:', error)
+      throw new Error(`Failed to delete product from MercadoLibre: ${error.message}`)
+    }
+  }
+
   async getProduct(productId: string, accessToken?: string): Promise<Product | null> {
     try {
       const config = accessToken ? {
@@ -197,8 +243,30 @@ export class MLMarketplaceAdapter implements IMarketplaceAdapter {
         },
       })
       
-      // MercadoLibre devuelve la URL de la imagen subida
-      return response.data.url || response.data.source
+      console.log('🔍 Respuesta de ML:', JSON.stringify(response.data, null, 2))
+      
+      // MercadoLibre devuelve la URL de la imagen en el array 'sizes'
+      let imageUrl = response.data.url || response.data.source || response.data.secure_url
+      
+      // Si no hay URL directa, extraer de variations o sizes array
+      if (!imageUrl && response.data.variations && response.data.variations.length > 0) {
+        // Usar la primera URL disponible de variations (formato más común)
+        const firstVariation = response.data.variations[0]
+        imageUrl = firstVariation.secure_url || firstVariation.url
+        console.log('✅ URL extraída de variations:', imageUrl)
+      } else if (!imageUrl && response.data.sizes && response.data.sizes.length > 0) {
+        // Fallback: usar sizes si no hay variations
+        const firstSize = response.data.sizes[0]
+        imageUrl = firstSize.secure_url || firstSize.url
+        console.log('✅ URL extraída de sizes:', imageUrl)
+      }
+      
+      if (!imageUrl) {
+        console.error('❌ ML no retornó URL de imagen. Respuesta completa:', response.data)
+        throw new Error('MercadoLibre no retornó URL de imagen válida')
+      }
+      
+      return imageUrl
     } catch (error: any) {
       console.error('❌ Error subiendo imagen a ML:', error.response?.data)
       throw new Error(`Failed to upload image to MercadoLibre: ${error.message}`)

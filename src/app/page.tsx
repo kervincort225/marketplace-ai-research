@@ -18,14 +18,14 @@ export default function Home() {
   }
 
   return (
-    <main className="container mx-auto px-4 py-8">
+    <main className="container mx-auto px-4 py-12">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+        <div className="text-center mb-14">
+          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-slate-900 to-indigo-700 mb-4">
             Marketplace MVP
           </h1>
-          <p className="text-xl text-gray-600">
+          <p className="text-lg md:text-xl text-slate-600">
             Gestiona tus productos en múltiples marketplaces desde un solo lugar
           </p>
         </div>
@@ -41,4 +41,4 @@ export default function Home() {
       </div>
     </main>
   )
-} 
+}

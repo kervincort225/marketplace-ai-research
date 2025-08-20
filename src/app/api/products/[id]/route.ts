@@ -106,17 +106,24 @@ export async function DELETE(
     
     const adapter = container.resolve<IMarketplaceAdapter>('IMarketplaceAdapter')
     
-    // En MercadoLibre es mejor pausar que eliminar
-    await adapter.updateProduct(params.id, { status: 'paused' }, accessToken)
+    // Eliminar producto completamente (cerrar en MercadoLibre)
+    console.log('🗑️ API DELETE - Eliminando producto:', params.id)
+    console.log('🔑 API DELETE - Access token:', accessToken ? `${accessToken.substring(0, 20)}...` : 'NO TOKEN')
+    
+    await adapter.deleteProduct(params.id, accessToken)
+    
+    console.log('✅ API DELETE - Adapter.deleteProduct completado exitosamente')
     
     return NextResponse.json({ 
       success: true, 
-      message: 'Product paused successfully' 
+      message: 'Product deleted successfully' 
     })
-  } catch (error) {
-    console.error('Error deleting product:', error)
+  } catch (error: any) {
+    console.error('❌ API DELETE - Error completo:', error)
+    console.error('❌ API DELETE - Error message:', error.message)
+    console.error('❌ API DELETE - Stack trace:', error.stack)
     return NextResponse.json(
-      { error: 'Failed to delete product' },
+      { error: 'Failed to delete product', details: error.message },
       { status: 500 }
     )
   }

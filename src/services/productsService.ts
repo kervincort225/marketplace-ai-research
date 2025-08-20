@@ -47,9 +47,49 @@ export const productsService = {
         throw new Error(response.error || 'No data received')
       }
       
-      console.log('✅ Productos obtenidos:', response.data.data.totalProducts)
+      console.log('✅ Productos obtenidos (total):', response.data.data.totalProducts)
       
-      return response.data.data
+      // Log detallado de todos los productos y sus status
+      console.log('📋 Análisis detallado de productos:')
+      response.data.data.products.forEach((product, index) => {
+        console.log(`${index + 1}. ${product.id} - "${product.title}" - Status: ${product.status}`)
+      })
+      
+      // Filtrar productos cerrados/eliminados/problemáticos para que no aparezcan en la UI
+      const activeProducts = response.data.data.products.filter(product => {
+        // Excluir productos cerrados/eliminados/en revisión
+        if (product.status === 'closed' || 
+            product.status === 'ended' || 
+            product.status === 'deleted' ||
+            product.status === 'cancelled' ||
+            product.status === 'expired' ||
+            product.status === 'under_review') {
+          return false
+        }
+        
+        // Excluir productos sin ID válido (pueden causar errores en ML)
+        if (!product.id || product.id.trim() === '') {
+          console.warn('⚠️ Producto sin ID válido encontrado:', product.title)
+          return false
+        }
+        
+        // Excluir productos con títulos vacíos o problemáticos
+        if (!product.title || product.title.trim() === '') {
+          console.warn('⚠️ Producto sin título válido encontrado:', product.id)
+          return false
+        }
+        
+        return true
+      })
+      
+      console.log('🔍 Productos activos (filtrados):', activeProducts.length)
+      console.log('🗑️ Productos filtrados (cerrados/eliminados):', response.data.data.totalProducts - activeProducts.length)
+      
+      return {
+        ...response.data.data,
+        products: activeProducts,
+        totalProducts: activeProducts.length
+      }
       
     } catch (error: any) {
       console.error('❌ Error obteniendo productos:', error)

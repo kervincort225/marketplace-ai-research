@@ -20,6 +20,7 @@ export interface IMarketplaceAdapter {
   // Products
   createProduct(product: Product, accessToken: string): Promise<string>
   updateProduct(productId: string, product: Partial<Product>, accessToken: string): Promise<void>
+  deleteProduct(productId: string, accessToken: string): Promise<void>
   getProduct(productId: string, accessToken?: string): Promise<Product | null>
   getUserProducts(userId: number, accessToken: string): Promise<Product[]>
   updateStock(productId: string, quantity: number, accessToken: string): Promise<void>

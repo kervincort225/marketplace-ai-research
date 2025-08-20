@@ -84,11 +84,11 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     }
   }
 
-  if (loading) return <LoadingSpinner />
+  if (loading) return <div className="min-h-[40vh] flex items-center justify-center"><LoadingSpinner /></div>
 
   return (
     <div className="max-w-2xl mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-6">Editar Producto</h1>
+      <h1 className="text-2xl font-bold mb-6 text-slate-900">Editar Producto</h1>
 
       {error && (
         <>
@@ -109,27 +109,27 @@ export default function EditProductPage({ params }: EditProductPageProps) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label className="block text-sm font-medium mb-2 text-slate-700">
             Título del producto
           </label>
           <input
             type="text"
             value={product.title}
             onChange={(e) => setProduct({ ...product, title: e.target.value })}
-            className="w-full px-3 py-2 border rounded-md"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             required
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label className="block text-sm font-medium mb-2 text-slate-700">
             Precio
           </label>
           <input
             type="number"
             value={product.price}
             onChange={(e) => setProduct({ ...product, price: Number(e.target.value) })}
-            className="w-full px-3 py-2 border rounded-md"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             required
             min="0"
             step="0.01"
@@ -137,27 +137,27 @@ export default function EditProductPage({ params }: EditProductPageProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label className="block text-sm font-medium mb-2 text-slate-700">
             Stock disponible
           </label>
           <input
             type="number"
             value={product.available_quantity}
             onChange={(e) => setProduct({ ...product, available_quantity: Number(e.target.value) })}
-            className="w-full px-3 py-2 border rounded-md"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             required
             min="0"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label className="block text-sm font-medium mb-2 text-slate-700">
             Descripción
           </label>
           <textarea
             value={product.description}
             onChange={(e) => setProduct({ ...product, description: e.target.value })}
-            className="w-full px-3 py-2 border rounded-md"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             rows={4}
           />
         </div>
@@ -166,7 +166,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
           <Button
             type="submit"
             disabled={saving}
-            className="flex-1"
+            className="flex-1 bg-indigo-600 hover:bg-indigo-700"
           >
             {saving ? 'Guardando...' : 'Guardar cambios'}
           </Button>
@@ -182,4 +182,4 @@ export default function EditProductPage({ params }: EditProductPageProps) {
       </form>
     </div>
   )
-} 
+}
