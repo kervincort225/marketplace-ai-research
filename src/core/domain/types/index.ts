@@ -40,7 +40,8 @@ export interface Product {
   }>
   attributes?: Array<{
     id: string
-    value_name: string
+    value_name?: string
+    value_id?: string
   }>
   shipping?: {
     mode: string
@@ -48,6 +49,9 @@ export interface Product {
     free_shipping: boolean
   }
   status?: string
+  sku?: string
+  brand?: string
+  marketplace?: 'mercadolibre' | 'shopify'
   permalink?: string
   thumbnail?: string
 }
@@ -101,6 +105,11 @@ export interface CreateProductDTO {
   listing_type_id: string
   description?: string
   pictures?: string[]
+  brand?: string
+  model?: string
+  width?: number // cm
+  height?: number // cm
+  depth?: number // cm
 }
 
 export interface UpdateProductDTO {

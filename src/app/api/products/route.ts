@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { container, ensureDependenciesRegistered } from '@/core/shared/infrastructure/container/server-bootstrap'
 import { GetUserProducts } from '@/core/usecase/GetUserProducts'
+import { GetAllProducts } from '@/core/usecase/GetAllProducts'
 import { CreateProduct } from '@/core/usecase/CreateProduct'
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -26,19 +27,24 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     
     console.log('📦 Obteniendo productos para usuario:', userId)
     
-    // Execute use case
-    const getUserProducts = container.resolve(GetUserProducts)
-    const result = await getUserProducts.execute({
+    // Execute use case - obtener productos de TODOS los marketplaces
+    const getAllProducts = container.resolve(GetAllProducts)
+    const result = await getAllProducts.execute({
       userId: parseInt(userId),
-      accessToken: accessToken,
-      marketplace: 'mercadolibre'
+      accessToken: accessToken
     })
     
     console.log('✅ Productos obtenidos exitosamente:', result.totalProducts)
+    console.log('   - MercadoLibre:', result.byMarketplace.mercadolibre)
+    console.log('   - Shopify:', result.byMarketplace.shopify)
     
     return NextResponse.json({
       success: true,
-      data: result
+      data: {
+        products: result.products,
+        totalProducts: result.totalProducts,
+        byMarketplace: result.byMarketplace
+      }
     })
     
   } catch (error: any) {

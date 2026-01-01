@@ -1,12 +1,17 @@
 'use client'
 
+import { useState } from 'react'
 import { ProductCard } from './ProductCard'
+import { GroupedProductCard } from './GroupedProductCard'
 import { ProductFilters } from './ProductFilters'
 import { UniversalMetrics } from '@/components/features/dashboard/UniversalMetrics'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/Alert'
+import { Button } from '@/components/ui/Button'
 import { useProductFilters } from '@/hooks/useProductFilters'
+import { groupProductsByKey } from '@/lib/utils/productGrouping'
 import type { Product } from '@/core/domain/types'
+import type { GroupedProduct } from '@/lib/utils/productGrouping'
 
 interface ProductListProps {
   products: Product[]
@@ -30,7 +35,10 @@ export function ProductList({
   onProductPermanentDelete
 }: ProductListProps) {
   
-  // 🌟 HOOK UNIVERSAL para filtros y métricas
+  // �️ Toggle entre vista agrupada y separada
+  const [viewMode, setViewMode] = useState<'grouped' | 'separated'>('grouped')
+  
+  // �🌟 HOOK UNIVERSAL para filtros y métricas
   const { 
     filters, 
     filteredProducts, 
@@ -38,6 +46,18 @@ export function ProductList({
     updateFilters, 
     hasActiveFilters 
   } = useProductFilters(products)
+
+  // 📦 Agrupar productos cuando esté en modo agrupado
+  const groupedProducts = viewMode === 'grouped' 
+    ? groupProductsByKey(filteredProducts)
+    : []
+
+  // 🔄 Handler para sincronizar producto a marketplace faltante
+  const handleSyncToMarketplace = async (group: GroupedProduct, targetMarketplace: string) => {
+    console.log('🔄 Sincronizando producto a', targetMarketplace, group)
+    // TODO: Implementar lógica de sync
+    alert(`Sincronizando "${group.title}" a ${targetMarketplace}`)
+  }
   
   if (isLoading) {
     return (
@@ -97,11 +117,38 @@ export function ProductList({
         filteredCount={metrics.filteredCount}
       />
 
-      {/* Header con contador dinámico */}
+      {/* Header con contador dinámico y toggle de vista */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-slate-900">
-          Mis Productos ({metrics.filteredCount}{hasActiveFilters && ` de ${metrics.totalProducts}`})
-        </h2>
+        <div className="flex items-center gap-4">
+          <h2 className="text-2xl font-bold text-slate-900">
+            Mis Productos ({metrics.filteredCount}{hasActiveFilters && ` de ${metrics.totalProducts}`})
+          </h2>
+          
+          {/* Toggle de vista */}
+          <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+            <button
+              onClick={() => setViewMode('grouped')}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                viewMode === 'grouped'
+                  ? 'bg-white text-indigo-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              📦 Agrupados
+            </button>
+            <button
+              onClick={() => setViewMode('separated')}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                viewMode === 'separated'
+                  ? 'bg-white text-indigo-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              📋 Separados
+            </button>
+          </div>
+        </div>
+        
         <button 
           onClick={onCreateProduct}
           className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-medium transition-colors shadow-sm hover:shadow-md"
@@ -133,8 +180,25 @@ export function ProductList({
         </div>
       )}
       
-      {/* Grid de productos filtrados */}
-      {filteredProducts.length > 0 && (
+      {/* 📦 VISTA AGRUPADA - Un card por producto maestro */}
+      {viewMode === 'grouped' && groupedProducts.length > 0 && (
+        <div className="space-y-4">
+          {groupedProducts.map((group) => (
+            <GroupedProductCard
+              key={group.masterKey}
+              group={group}
+              onEdit={(marketplaceId, marketplace) => {
+                console.log('✏️ Editar producto', marketplaceId, 'de', marketplace)
+                // TODO: Implementar edición por marketplace
+              }}
+              onSync={handleSyncToMarketplace}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* 📋 VISTA SEPARADA - Grid tradicional */}
+      {viewMode === 'separated' && filteredProducts.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredProducts.map((product) => (
             <ProductCard
@@ -149,6 +213,7 @@ export function ProductList({
                 permalink: product.permalink,
                 status: product.status
               }}
+              marketplace={product.marketplace}
               onDelete={onProductDelete}
               onPermanentDelete={onProductPermanentDelete}
             />

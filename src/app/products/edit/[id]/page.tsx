@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Alert'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { ImageUpload } from '@/components/ui/ImageUpload'
 
 interface EditProductPageProps {
   params: {
@@ -14,6 +15,9 @@ interface EditProductPageProps {
 
 export default function EditProductPage({ params }: EditProductPageProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const marketplace = searchParams.get('marketplace') || 'mercadolibre'
+
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -21,7 +25,8 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     title: '',
     price: 0,
     available_quantity: 0,
-    description: ''
+    description: '',
+    pictures: [] as string[]
   })
 
   useEffect(() => {
@@ -30,23 +35,26 @@ export default function EditProductPage({ params }: EditProductPageProps) {
 
   const fetchProduct = async () => {
     try {
-      // Obtener auth data de sessionStorage
+      // Obtener auth data de sessionStorage (solo necesario para MercadoLibre)
       const authData = JSON.parse(sessionStorage.getItem('ml_session') || '{}')
-      if (!authData.access_token) {
-        console.error('No hay token de acceso')
-        setError('No hay sesión activa. Por favor, vuelve a iniciar sesión.')
+      const accessToken = authData.access_token || ''
+
+      if (!accessToken && marketplace === 'mercadolibre') {
+        console.error('No hay token de acceso para MercadoLibre')
+        setError('No hay sesión de MercadoLibre activa. Por favor, conecta tu cuenta.')
         setLoading(false)
         return
       }
 
-      const response = await fetch(`/api/products/${params.id}?accessToken=${authData.access_token}`)
+      const response = await fetch(`/api/products/${params.id}?accessToken=${accessToken}&marketplace=${marketplace}`)
       if (!response.ok) throw new Error('Error al cargar producto')
       const data = await response.json()
       setProduct({
         title: data.title,
         price: data.price,
         available_quantity: data.available_quantity,
-        description: data.description || ''
+        description: data.description || '',
+        pictures: data.pictures?.map((p: any) => typeof p === 'string' ? p : p.source) || []
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido')
@@ -61,21 +69,24 @@ export default function EditProductPage({ params }: EditProductPageProps) {
     setError(null)
 
     try {
-      // Obtener auth data de sessionStorage
+      // Obtener auth data de sessionStorage (solo necesario para MercadoLibre)
       const authData = JSON.parse(sessionStorage.getItem('ml_session') || '{}')
-      if (!authData.access_token) {
-        setError('No hay sesión activa')
+      const accessToken = authData.access_token || ''
+
+      if (!accessToken && marketplace === 'mercadolibre') {
+        setError('No hay sesión de MercadoLibre activa')
+        setSaving(false)
         return
       }
 
-      const response = await fetch(`/api/products/${params.id}?accessToken=${authData.access_token}`, {
+      const response = await fetch(`/api/products/${params.id}?accessToken=${accessToken}&marketplace=${marketplace}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(product)
       })
 
       if (!response.ok) throw new Error('Error al actualizar producto')
-      
+
       router.push('/products')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al guardar')
@@ -149,7 +160,6 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             min="0"
           />
         </div>
-
         <div>
           <label className="block text-sm font-medium mb-2 text-slate-700">
             Descripción
@@ -159,6 +169,17 @@ export default function EditProductPage({ params }: EditProductPageProps) {
             onChange={(e) => setProduct({ ...product, description: e.target.value })}
             className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             rows={4}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-2 text-slate-700">
+            Imágenes del Producto
+          </label>
+          <ImageUpload
+            images={product.pictures}
+            onImagesChange={(images) => setProduct({ ...product, pictures: images })}
+            showMLRequirements={marketplace === 'mercadolibre'}
+            className="mb-6"
           />
         </div>
 

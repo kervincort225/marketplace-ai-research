@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card'
 import { formatPrice } from '@/lib/utils'
 import Link from 'next/link'
 import { useState } from 'react'
+import { Modal } from '@/components/ui'
 
 interface ProductCardProps {
   product: {
@@ -16,70 +17,118 @@ interface ProductCardProps {
     permalink?: string
     status?: string
   }
+  marketplace?: 'mercadolibre' | 'shopify'
   onDelete?: (id: string) => void
   onPermanentDelete?: (id: string) => void
 }
 
-export function ProductCard({ product, onDelete, onPermanentDelete }: ProductCardProps) {
+export function ProductCard({ product, marketplace, onDelete, onPermanentDelete }: ProductCardProps) {
   const [deleting, setDeleting] = useState(false)
   const [permanentDeleting, setPermanentDeleting] = useState(false)
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('¿Estás seguro de pausar este producto?')) return
-    
-    setDeleting(true)
-    try {
-      const sessionData = JSON.parse(sessionStorage.getItem('ml_session') || '{}')
-      const response = await fetch(`/api/products/${id}?accessToken=${sessionData.access_token}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'paused' })
-      })
-      
-      if (!response.ok) throw new Error('Error al pausar producto')
-      
-      if (onDelete) onDelete(id)
-    } catch (error) {
-      console.error('Error:', error)
-      alert('Error al pausar el producto')
-    } finally {
-      setDeleting(false)
-    }
+  // 🛠️ Estado para Modal Personalizado (Mejor UX)
+  const [modalConfig, setModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    children: React.ReactNode;
+    variant?: 'info' | 'danger' | 'success' | 'warning';
+    onConfirm?: () => void;
+    confirmText?: string;
+    cancelText?: string;
+    loading?: boolean;
+  }>({
+    isOpen: false,
+    title: '',
+    children: null,
+  })
+
+  const closeModal = () => setModalConfig(prev => ({ ...prev, isOpen: false }))
+
+  const showNotification = (title: string, message: string, variant: 'info' | 'success' | 'warning' | 'error' = 'info') => {
+    setModalConfig({
+      isOpen: true,
+      title,
+      children: <p>{message}</p>,
+      variant: variant === 'error' ? 'danger' : variant,
+      confirmText: 'Aceptar',
+      onConfirm: closeModal
+    })
   }
 
-  const handlePermanentDelete = async (id: string) => {
-    if (!confirm('⚠️ ¿Estás seguro de ELIMINAR permanentemente este producto?\n\nEsta acción cerrará la publicación en MercadoLibre y no se puede deshacer.')) return
-    
-    console.log('🗑️ FRONTEND - Iniciando eliminación permanente de:', id)
-    setPermanentDeleting(true)
-    try {
-      const sessionData = JSON.parse(sessionStorage.getItem('ml_session') || '{}')
-      console.log('🔑 FRONTEND - Token obtenido:', sessionData.access_token ? `${sessionData.access_token.substring(0, 20)}...` : 'NO TOKEN')
-      
-      const url = `/api/products/${id}?accessToken=${sessionData.access_token}`
-      console.log('📤 FRONTEND - Haciendo DELETE a:', url)
-      
-      const response = await fetch(url, {
-        method: 'DELETE'
-      })
-      
-      console.log('📥 FRONTEND - Respuesta recibida:', response.status, response.statusText)
-      
-      const responseData = await response.json()
-      console.log('📄 FRONTEND - Datos de respuesta:', responseData)
-      
-      if (!response.ok) {
-        throw new Error(`Error ${response.status}: ${responseData.error || 'Error al eliminar producto'}`)
+  const handleDelete = (id: string) => {
+    setModalConfig({
+      isOpen: true,
+      title: 'Pausar publicación',
+      variant: 'warning',
+      confirmText: 'Sí, pausar',
+      cancelText: 'Cancelar',
+      children: <p>¿Estás seguro de que deseas pausar este producto? Dejará de estar visible para los compradores temporalmente.</p>,
+      onConfirm: async () => {
+        setDeleting(true)
+        setModalConfig(prev => ({ ...prev, loading: true }))
+        try {
+          const sessionData = JSON.parse(sessionStorage.getItem('ml_session') || '{}')
+          const response = await fetch(`/api/products/${id}?accessToken=${sessionData.access_token}&marketplace=${marketplace || 'mercadolibre'}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'paused' })
+          })
+
+          if (!response.ok) throw new Error('Error al pausar producto')
+
+          closeModal()
+          if (onDelete) onDelete(id)
+        } catch (error: any) {
+          console.error('Error:', error)
+          setModalConfig(prev => ({ ...prev, loading: false }))
+          showNotification('Error', error.message || 'No se pudo pausar el producto', 'error')
+        } finally {
+          setDeleting(false)
+        }
       }
-      
-      console.log('✅ FRONTEND - Eliminación exitosa, llamando callback')
-      if (onPermanentDelete) onPermanentDelete(id)
-    } catch (error: any) {
-      console.error('❌ FRONTEND - Error completo:', error)
-      alert(`Error al eliminar el producto: ${error.message}`)
-    } finally {
-      setPermanentDeleting(false)
-    }
+    })
+  }
+
+  const handlePermanentDelete = (id: string) => {
+    const marketplaceName = marketplace === 'mercadolibre' ? 'MercadoLibre' : 'Shopify'
+
+    setModalConfig({
+      isOpen: true,
+      title: 'Confirmar Eliminación',
+      variant: 'danger',
+      confirmText: 'Eliminar Producto',
+      cancelText: 'Cancelar',
+      children: (
+        <div className="space-y-2">
+          <p>¿Estás seguro de que deseas eliminar permanentemente este producto de <strong>{marketplaceName}</strong>?</p>
+          <p className="text-slate-500 text-xs mt-2">Esta acción no se puede deshacer y cerrará la publicación inmediatamente.</p>
+        </div>
+      ),
+      onConfirm: async () => {
+        setPermanentDeleting(true)
+        setModalConfig(prev => ({ ...prev, loading: true }))
+        try {
+          const sessionData = JSON.parse(sessionStorage.getItem('ml_session') || '{}')
+          const url = `/api/products/${id}?accessToken=${sessionData.access_token}&marketplace=${marketplace || 'mercadolibre'}`
+
+          const response = await fetch(url, { method: 'DELETE' })
+
+          if (!response.ok) {
+            const responseData = await response.json()
+            throw new Error(responseData.error || 'Error al eliminar producto')
+          }
+
+          closeModal()
+          if (onPermanentDelete) onPermanentDelete(id)
+        } catch (error: any) {
+          console.error('❌ Error:', error)
+          setModalConfig(prev => ({ ...prev, loading: false }))
+          showNotification('Error', error.message, 'error')
+        } finally {
+          setPermanentDeleting(false)
+        }
+      }
+    })
   }
 
   return (
@@ -89,11 +138,31 @@ export function ProductCard({ product, onDelete, onPermanentDelete }: ProductCar
           <img
             src={product.thumbnail}
             alt={product.title}
-            className="h-48 w-full object-cover object-center"
+            onError={(e) => {
+              const target = e.target as HTMLImageElement
+              target.onerror = null
+              target.src = 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=600'
+            }}
+            className="h-full w-full object-cover object-center transition-transform hover:scale-105 duration-500"
           />
         </div>
       )}
       <div className="p-4">
+        {/* Badge de Marketplace */}
+        {marketplace && (
+          <div className="mb-3">
+            {marketplace === 'mercadolibre' ? (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-yellow-100 text-yellow-800 border border-yellow-200">
+                🟡 MercadoLibre
+              </span>
+            ) : (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
+                🟢 Shopify
+              </span>
+            )}
+          </div>
+        )}
+
         <h3 className="text-sm font-medium text-slate-900 line-clamp-2">
           {product.title}
         </h3>
@@ -107,23 +176,22 @@ export function ProductCard({ product, onDelete, onPermanentDelete }: ProductCar
         </div>
         {product.status && (
           <div className="mt-2">
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-              product.status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-800'
-            }`}>
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${product.status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-800'
+              }`}>
               {product.status === 'active' ? 'Activo' : 'Inactivo'}
             </span>
           </div>
         )}
-        
+
         {/* BOTONES DE ACCIÓN */}
         <div className="mt-4 space-y-2">
           <Link
-            href={`/products/edit/${product.id}`}
+            href={`/products/edit/${product.id}?marketplace=${marketplace || 'mercadolibre'}`}
             className="w-full bg-indigo-600 text-white text-center py-2 px-4 rounded-xl hover:bg-indigo-700 transition-all text-sm font-medium block shadow-sm hover:shadow-md"
           >
             ✏️ Editar
           </Link>
-          
+
           <div className="flex space-x-2">
             <button
               onClick={() => handleDelete(product.id)}
@@ -132,7 +200,7 @@ export function ProductCard({ product, onDelete, onPermanentDelete }: ProductCar
             >
               {deleting ? '⏳ Pausando...' : '⏸️ Pausar'}
             </button>
-            
+
             <button
               onClick={() => handlePermanentDelete(product.id)}
               disabled={deleting || permanentDeleting}
@@ -142,7 +210,7 @@ export function ProductCard({ product, onDelete, onPermanentDelete }: ProductCar
             </button>
           </div>
         </div>
-        
+
         {product.permalink && (
           <div className="mt-2">
             <a
@@ -156,6 +224,8 @@ export function ProductCard({ product, onDelete, onPermanentDelete }: ProductCar
           </div>
         )}
       </div>
+
+      <Modal {...modalConfig} onClose={closeModal} />
     </Card>
   )
 }

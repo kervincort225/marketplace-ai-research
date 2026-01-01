@@ -15,16 +15,19 @@ interface ImageUploadProps {
   onImagesChange: (images: string[]) => void
   maxImages?: number
   className?: string
+  showMLRequirements?: boolean
 }
 
-export function ImageUpload({ 
-  images, 
-  onImagesChange, 
+export function ImageUpload({
+  images,
+  onImagesChange,
   maxImages = 10,
-  className = '' 
+  className = '',
+  showMLRequirements = true
 }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [imageValidations, setImageValidations] = useState<ImageValidation[]>([])
+  const [globalError, setGlobalError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Validar calidad de imagen según requisitos de MercadoLibre
@@ -44,18 +47,23 @@ export function ImageUpload({
 
     // Validar dimensiones
     const dimensions = await getImageDimensions(file)
+    // 🔴 REGLA 1: Estándar TÉCNICO Universal (Bloqueante para TODOS)
+    // Resolución mínima absoluta: 500x500px (Exigencia de ML, recomendación de web moderna)
     if (dimensions.width < 500 || dimensions.height < 500) {
-      errors.push('Resolución muy baja (mínimo 500x500px)')
+      errors.push('🔴 Calidad insuficiente. Mínimo requerido: 500x500px (Estándar universal)')
     }
 
+    // 🟡 REGLA 2: Estándar DE CALIDAD ML (Advertencia)
+    // Recomendación para evitar pausados: 1200px
     if (dimensions.width < 1200 || dimensions.height < 1200) {
-      warnings.push('Recomendado: 1200x1200px para mejor calidad')
+      warnings.push('🟡 Calidad media. Para MercadoLibre se recomienda 1200x1200px')
     }
 
-    // Validar proporción cuadrada
+    // 🟡 REGLA 3: Proporción ML (Advertencia)
+    // MercadoLibre exige formato cuadrado o casi cuadrado para no cortar la foto
     const aspectRatio = dimensions.width / dimensions.height
-    if (aspectRatio < 0.8 || aspectRatio > 1.25) {
-      warnings.push('Recomendado: imagen cuadrada para mejor visualización')
+    if (aspectRatio < 0.9 || aspectRatio > 1.1) {
+      warnings.push('🟡 Formato no cuadrado. Podría cortarse en MercadoLibre')
     }
 
     return {
@@ -66,7 +74,7 @@ export function ImageUpload({
   }
 
   // Obtener dimensiones de imagen
-  const getImageDimensions = (file: File): Promise<{width: number, height: number}> => {
+  const getImageDimensions = (file: File): Promise<{ width: number, height: number }> => {
     return new Promise((resolve) => {
       const img = new Image()
       img.onload = () => {
@@ -90,15 +98,20 @@ export function ImageUpload({
     const newValidations: ImageValidation[] = []
 
     try {
+      // Limpiar errores previos
+      setGlobalError(null)
+
       for (let i = 0; i < files.length; i++) {
         const file = files[i]
-        
+
         // Validar calidad de imagen
         console.log('📸 Validando imagen:', file.name)
         const validation = await validateImage(file)
-        
+
         if (!validation.isValid) {
-          alert(`❌ ${file.name}:\n${validation.errors.join('\n')}`)
+          // Guardar error para mostrar en la UI en lugar de alert
+          setGlobalError(`❌ ${file.name}: ${validation.errors[0]}`)
+          console.warn(`Imagen inválida: ${file.name}`, validation.errors)
           continue
         }
 
@@ -116,32 +129,33 @@ export function ImageUpload({
           console.log('✅ Imagen convertida a base64 exitosamente')
         } catch (error) {
           console.error('❌ Error convirtiendo imagen a base64:', error)
-          throw new Error(`Error procesando imagen ${file.name}: ${error}`)
+          setGlobalError(`Error al procesar: ${file.name}`)
         }
       }
 
       // Agregar nuevas imágenes sin exceder el límite
-      const totalImages = [...images, ...newImages]
-      const limitedImages = totalImages.slice(0, maxImages)
-      
-      // Actualizar validaciones
-      const totalValidations = [...imageValidations, ...newValidations]
-      const limitedValidations = totalValidations.slice(0, maxImages)
-      setImageValidations(limitedValidations)
-      
-      console.log('📸 Imágenes actualizadas:', limitedImages.length, 'imágenes')
-      console.log('📸 Primera imagen (preview):', limitedImages[0]?.substring(0, 50) + '...')
-      
-      onImagesChange(limitedImages)
-      
-      if (totalImages.length > maxImages) {
-        alert(`Solo se pueden subir máximo ${maxImages} imágenes`)
+      if (newImages.length > 0) {
+        const totalImages = [...images, ...newImages]
+        const limitedImages = totalImages.slice(0, maxImages)
+
+        // Actualizar validaciones
+        const totalValidations = [...imageValidations, ...newValidations]
+        const limitedValidations = totalValidations.slice(0, maxImages)
+        setImageValidations(limitedValidations)
+
+        console.log('📸 Imágenes actualizadas:', limitedImages.length, 'imágenes')
+        console.log('📸 Primera imagen (preview):', limitedImages[0]?.substring(0, 50) + '...')
+
+        onImagesChange(limitedImages)
+
+        if (totalImages.length > maxImages) {
+          setGlobalError(`⚠️ Solo se pueden subir máximo ${maxImages} imágenes. Algunas se ignoraron.`)
+        }
       }
 
     } catch (error: any) {
       console.error('❌ Error completo al procesar imágenes:', error)
-      console.error('❌ Stack trace:', error.stack)
-      alert(`Error al procesar las imágenes: ${error.message || error}`)
+      setGlobalError(`Error al procesar las imágenes: ${error.message || error}`)
     } finally {
       setUploading(false)
       // Limpiar input
@@ -177,14 +191,14 @@ export function ImageUpload({
           disabled={uploading || images.length >= maxImages}
           className="w-full h-12 opacity-0 absolute inset-0 cursor-pointer z-10"
         />
-        
-        <div 
+
+        <div
           className={`
             w-full h-12 border-2 border-dashed rounded-lg
             flex items-center justify-center text-sm font-medium
             transition-colors duration-200
-            ${uploading || images.length >= maxImages 
-              ? 'bg-gray-100 text-gray-400 cursor-not-allowed border-gray-200' 
+            ${uploading || images.length >= maxImages
+              ? 'bg-gray-100 text-gray-400 cursor-not-allowed border-gray-200'
               : 'bg-white text-gray-600 hover:border-blue-400 hover:text-blue-600 cursor-pointer border-gray-300'
             }
           `}
@@ -198,32 +212,61 @@ export function ImageUpload({
             `📸 Seleccionar imágenes (${images.length}/${maxImages})`
           )}
         </div>
-        
+
         <p className="text-sm text-gray-500 mt-2">
           Formatos: JPG, PNG. Máximo 5MB por imagen.
         </p>
       </div>
 
       {/* Notas informativas de MercadoLibre */}
-      <Alert className="bg-blue-50 border-blue-200">
-        <AlertDescription className="text-sm text-blue-800">
-          <div className="space-y-2">
-            <div className="font-semibold">📋 Requisitos de MercadoLibre para evitar productos pausados:</div>
-            <ul className="list-disc list-inside space-y-1 text-xs">
-              <li>✅ <strong>Resolución:</strong> Mínimo 500x500px, recomendado 1200x1200px</li>
-              <li>✅ <strong>Fondo:</strong> Preferiblemente blanco o neutro</li>
-              <li>✅ <strong>Producto:</strong> Debe ocupar ~95% de la imagen</li>
-              <li>✅ <strong>Calidad:</strong> Sin logos, marcas de agua o texto superpuesto</li>
-              <li>✅ <strong>Formato:</strong> Imagen cuadrada o rectangular (1:1 ideal)</li>
-            </ul>
-            <div className="text-xs mt-2 font-medium text-blue-900">
-              💡 Tip: Imágenes con fondo blanco y producto centrado tienen mejor aceptación en ML
+      {showMLRequirements && (
+        <Alert className="bg-blue-50 border-blue-200">
+          <AlertDescription className="text-sm text-blue-800">
+            <div className="space-y-2">
+              <div className="font-semibold">📋 Requisitos de MercadoLibre para evitar productos pausados:</div>
+              <ul className="list-disc list-inside space-y-1 text-xs">
+                <li>✅ <strong>Resolución:</strong> Mínimo 500x500px, recomendado 1200x1200px</li>
+                <li>✅ <strong>Fondo:</strong> Preferiblemente blanco o neutro</li>
+                <li>✅ <strong>Producto:</strong> Debe ocupar ~95% de la imagen</li>
+                <li>✅ <strong>Calidad:</strong> Sin logos, marcas de agua o texto superpuesto</li>
+                <li>✅ <strong>Formato:</strong> Imagen cuadrada o rectangular (1:1 ideal)</li>
+              </ul>
+              <div className="text-xs mt-2 font-medium text-blue-900">
+                💡 Tip: Imágenes con fondo blanco y producto centrado tienen mejor aceptación en ML
+              </div>
             </div>
-          </div>
-        </AlertDescription>
-      </Alert>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Grid de imágenes subidas */}
+      {globalError && (
+        <Alert className="bg-red-50 border-red-200 animate-in fade-in slide-in-from-top-2">
+          <AlertDescription className="text-sm text-red-800 flex items-center gap-2">
+            <svg className="w-4 h-4 text-red-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div>
+              {globalError.includes('Mínimo requerido') ? (
+                <>
+                  <span className="font-semibold block mb-1">Imagen demasiado pequeña</span>
+                  Usa una imagen de al menos 500x500px para asegurar la calidad en todos los marketplaces.
+                </>
+              ) : (
+                globalError
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setGlobalError(null)}
+              className="ml-auto text-red-400 hover:text-red-900"
+            >
+              ×
+            </button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {images.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {images.map((image, index) => (
@@ -235,24 +278,38 @@ export function ImageUpload({
                   className="w-full h-full object-cover"
                 />
               </div>
-              
-              {/* Indicador de orden y calidad combinado */}
-              <div className="absolute top-2 left-2">
+
+              {/* Semáforo de Calidad Visual */}
+              <div className="absolute top-2 left-2 z-10">
                 {imageValidations[index] ? (
-                  imageValidations[index].isValid ? (
-                    <div className="bg-green-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold border-2 border-white">
-                      {index + 1}
+                  !imageValidations[index].isValid ? (
+                    // 🔴 ESTADO INVÁLIDO (Nunca debería verse porque bloqueamos, pero por seguridad)
+                    <div className="bg-red-500 text-white rounded-full p-1 shadow-md border-2 border-white" title={imageValidations[index].errors.join('\n')}>
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                    </div>
+                  ) : imageValidations[index].warnings.length > 0 ? (
+                    // 🟡 ESTADO ADVERTENCIA (Shopify OK, MeLi Riesgo)
+                    <div className="group/tooltip relative">
+                      <div className="bg-yellow-400 text-yellow-900 rounded-full p-1 shadow-md border-2 border-white cursor-help">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                      </div>
+                      {/* Tooltip personalizado */}
+                      <div className="absolute left-0 top-8 w-48 bg-gray-900 text-white text-xs rounded p-2 opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-50">
+                        {imageValidations[index].warnings.map((w, i) => <div key={i} className="mb-1">{w}</div>)}
+                      </div>
                     </div>
                   ) : (
-                    <div className="bg-red-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold border-2 border-white">
-                      !
+                    // 🟢 ESTADO PERFECTO (Compatible con todo)
+                    <div className="group/tooltip relative">
+                      <div className="bg-green-500 text-white rounded-full p-1 shadow-md border-2 border-white">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                      </div>
+                      <div className="absolute left-0 top-8 w-40 bg-gray-900 text-white text-xs rounded p-2 opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none z-50">
+                        🟢 Compatible con todos los marketplaces
+                      </div>
                     </div>
                   )
-                ) : (
-                  <div className="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">
-                    {index + 1}
-                  </div>
-                )}
+                ) : null}
               </div>
 
               {/* Controles de imagen */}
@@ -265,7 +322,7 @@ export function ImageUpload({
                   ×
                 </button>
               </div>
-              
+
               {/* Botones de reordenar */}
               <div className="absolute bottom-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
                 {index > 0 && (
@@ -298,7 +355,7 @@ export function ImageUpload({
           <AlertDescription className="text-sm text-yellow-800">
             <div className="font-semibold mb-2">⚠️ Advertencias de calidad de imágenes:</div>
             <ul className="space-y-1">
-              {imageValidations.map((validation, index) => 
+              {imageValidations.map((validation, index) =>
                 validation.warnings.length > 0 && (
                   <li key={index} className="text-xs">
                     <strong>Imagen {index + 1}:</strong> {validation.warnings.join(', ')}

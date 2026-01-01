@@ -19,13 +19,13 @@ export default function ProductsPage() {
     try {
       setIsLoading(true)
       setError('')
-      
+
       console.log('🔄 Cargando productos...')
       const response: ProductsResponse = await productsService.getUserProducts()
-      
+
       setProducts(response.products)
       console.log('✅ Productos cargados:', response.totalProducts)
-      
+
     } catch (err: any) {
       console.error('❌ Error cargando productos:', err)
       setError(err.message || 'Error desconocido')
@@ -43,8 +43,8 @@ export default function ProductsPage() {
   }, [isAuthenticated, authLoading])
 
   const handleProductEdit = (product: Product) => {
-    console.log('✏️ Editar producto:', product.id)
-    // TODO: Implementar edición de producto
+    console.log('✏️ Editar producto:', product.id, 'de', product.marketplace)
+    router.push(`/products/edit/${product.id}?marketplace=${product.marketplace || 'mercadolibre'}`)
   }
 
   const handleProductView = (product: Product) => {
@@ -133,6 +133,7 @@ export default function ProductsPage() {
           onCreateProduct={handleCreateProduct}
           onProductDelete={handleProductDelete}
           onProductPermanentDelete={handleProductPermanentDelete}
+          onRefresh={loadProducts}
         />
       </div>
     </div>

@@ -27,7 +27,8 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
     description: '',
     pictures: []
   })
-  
+
+  const [selectedMarketplaces, setSelectedMarketplaces] = useState<string[]>(['mercadolibre'])
   const [categories, setCategories] = useState<Category[]>([])
   const [isLoadingCategories, setIsLoadingCategories] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -41,14 +42,14 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
   const loadCategories = async () => {
     try {
       setIsLoadingCategories(true)
-      
+
       // Intentar cargar desde API primero
       try {
         const cats = await categoriesService.getCategories('MLC')
         setCategories(cats)
       } catch (apiError) {
         console.warn('API categories failed, using fallback categories')
-        
+
         // Usar categorías comunes como fallback
         const fallbackCategories: Category[] = [
           { id: 'MLC1055', name: 'Celulares y Teléfonos' },
@@ -73,7 +74,7 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
         ]
         setCategories(fallbackCategories)
       }
-      
+
     } catch (err: any) {
       setError(`Error cargando categorías: ${err.message}`)
     } finally {
@@ -91,31 +92,71 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!validateForm()) return
-    
+
+    if (selectedMarketplaces.length === 0) {
+      setError('Debes seleccionar al menos un marketplace')
+      return
+    }
+
     try {
       setIsSubmitting(true)
       setError('')
-      
+
       console.log('🚀 Enviando producto con formData:', {
         ...formData,
+        marketplaces: selectedMarketplaces,
         pictures: formData.pictures?.map(p => p.substring(0, 50) + '...') || []
       })
-      
-      const result = await productsService.createProduct(formData)
-      
-      setSuccess(`¡Producto creado exitosamente! ID: ${result.productId}`)
-      
-      if (onSuccess) {
-        onSuccess(result.productId)
+
+      // Si solo es MercadoLibre, usar el endpoint antiguo
+      if (selectedMarketplaces.length === 1 && selectedMarketplaces[0] === 'mercadolibre') {
+        const result = await productsService.createProduct(formData)
+        setSuccess(`¡Producto creado exitosamente en MercadoLibre! ID: ${result.productId}`)
+        if (onSuccess) {
+          onSuccess(result.productId)
+        }
+      } else {
+        // Usar el nuevo endpoint de sync para múltiples marketplaces
+        const result = await productsService.syncProduct(formData, selectedMarketplaces)
+
+        const successfulMarketplaces = result.results
+          .filter(r => r.success)
+          .map(r => r.marketplace)
+          .join(', ')
+
+        if (result.success) {
+          setSuccess(`¡Producto publicado exitosamente en: ${successfulMarketplaces}!`)
+        } else {
+          const failedMarketplaces = result.results
+            .filter(r => !r.success)
+            .map(r => `${r.marketplace}: ${r.error}`)
+            .join(', ')
+          setError(`Errores en: ${failedMarketplaces}`)
+        }
+
+        if (onSuccess && result.results.some(r => r.success)) {
+          const firstSuccessId = result.results.find(r => r.success)?.productId
+          if (firstSuccessId) {
+            onSuccess(firstSuccessId)
+          }
+        }
       }
-      
+
     } catch (err: any) {
       setError(err.message)
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const toggleMarketplace = (marketplace: string) => {
+    setSelectedMarketplaces(prev =>
+      prev.includes(marketplace)
+        ? prev.filter(m => m !== marketplace)
+        : [...prev, marketplace]
+    )
   }
 
   const validateForm = (): boolean => {
@@ -153,9 +194,9 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
     <Card className="max-w-2xl mx-auto">
       <CardHeader>
         <CardTitle>Crear Nuevo Producto</CardTitle>
-        <p className="text-gray-600">Completa la información para publicar en MercadoLibre</p>
+        <p className="text-gray-600">Completa la información para publicar en tus marketplaces</p>
       </CardHeader>
-      
+
       <CardContent>
         {error && (
           <Alert variant="error" className="mb-6">
@@ -163,7 +204,7 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        
+
         {success && (
           <Alert variant="success" className="mb-6">
             <AlertTitle>¡Éxito!</AlertTitle>
@@ -172,6 +213,48 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Selección de Marketplaces */}
+          <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+            <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-3">
+              🛒 Publicar en: *
+            </label>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center space-x-3 cursor-pointer group">
+                <input
+                  type="checkbox"
+                  checked={selectedMarketplaces.includes('mercadolibre')}
+                  onChange={() => toggleMarketplace('mercadolibre')}
+                  className="w-5 h-5 text-yellow-500 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded focus:ring-yellow-500"
+                />
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-yellow-600 dark:group-hover:text-yellow-400 transition-colors">
+                  MercadoLibre 🟡
+                </span>
+              </label>
+
+              <label className="flex items-center space-x-3 cursor-pointer group">
+                <input
+                  type="checkbox"
+                  checked={selectedMarketplaces.includes('shopify')}
+                  onChange={() => toggleMarketplace('shopify')}
+                  className="w-5 h-5 text-green-600 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded focus:ring-green-500"
+                />
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors">
+                  Shopify 🟢
+                </span>
+              </label>
+            </div>
+            {selectedMarketplaces.length === 0 && (
+              <p className="text-xs text-red-600 dark:text-red-400 mt-2">
+                Selecciona al menos un marketplace
+              </p>
+            )}
+            {selectedMarketplaces.length > 1 && (
+              <p className="text-xs text-blue-600 dark:text-blue-400 mt-2">
+                ✨ Se publicará en {selectedMarketplaces.length} marketplaces simultáneamente
+              </p>
+            )}
+          </div>
+
           {/* Título */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -227,7 +310,7 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
                 required
               />
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Cantidad *
@@ -264,6 +347,74 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
             </select>
           </div>
 
+          {/* Marca y Modelo */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Marca
+              </label>
+              <input
+                type="text"
+                value={formData.brand || ''}
+                onChange={(e) => handleInputChange('brand', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Ej: Samsung, Sony, Genérico"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Modelo
+              </label>
+              <input
+                type="text"
+                value={formData.model || ''}
+                onChange={(e) => handleInputChange('model', e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Ej: Galaxy S24, PS5, etc."
+              />
+            </div>
+          </div>
+
+          {/* Dimensiones (Opcional, pero recomendado para muebles) */}
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Ancho (cm)
+              </label>
+              <input
+                type="number"
+                value={formData.width || ''}
+                onChange={(e) => handleInputChange('width', parseFloat(e.target.value))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="40"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Altura (cm)
+              </label>
+              <input
+                type="number"
+                value={formData.height || ''}
+                onChange={(e) => handleInputChange('height', parseFloat(e.target.value))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="60"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Profundidad (cm)
+              </label>
+              <input
+                type="number"
+                value={formData.depth || ''}
+                onChange={(e) => handleInputChange('depth', parseFloat(e.target.value))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="35"
+              />
+            </div>
+          </div>
+
           {/* Descripción */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -296,18 +447,18 @@ export function ProductForm({ onSuccess, onCancel }: ProductFormProps) {
           {/* Botones */}
           <div className="flex gap-4 pt-4">
             {onCancel && (
-              <Button 
-                type="button" 
-                variant="outline" 
+              <Button
+                type="button"
+                variant="outline"
                 onClick={onCancel}
                 className="flex-1"
               >
                 Cancelar
               </Button>
             )}
-            
-            <Button 
-              type="submit" 
+
+            <Button
+              type="submit"
               disabled={isSubmitting}
               className="flex-1 bg-blue-600 hover:bg-blue-700"
             >

@@ -2,6 +2,7 @@ import 'reflect-metadata'
 import { container } from 'tsyringe'
 import type { IMarketplaceAdapter, IConfigurationService } from '@/core/domain/interfaces'
 import { MLMarketplaceAdapter } from '@/core/adapter/out/marketplace/mercadolibre/MLMarketplaceAdapter'
+import { ShopifyMarketplaceAdapter } from '@/core/adapter/out/marketplace/shopify/ShopifyMarketplaceAdapter'
 import { ConfigurationService } from '@/core/shared/configuration/ConfigurationService'
 import { AuthenticateUser } from '@/core/usecase/AuthenticateUser'
 import { GetCategories } from '@/core/usecase/GetCategories'
@@ -17,6 +18,14 @@ export function registerDependencies() {
   // Marketplace Adapters
   container.register<IMarketplaceAdapter>('IMarketplaceAdapter', {
     useClass: MLMarketplaceAdapter
+  })
+  
+  container.register<IMarketplaceAdapter>('MLMarketplaceAdapter', {
+    useClass: MLMarketplaceAdapter
+  })
+  
+  container.register<IMarketplaceAdapter>('ShopifyMarketplaceAdapter', {
+    useClass: ShopifyMarketplaceAdapter
   })
 
   // Use Cases
